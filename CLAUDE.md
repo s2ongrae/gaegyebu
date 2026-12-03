@@ -151,3 +151,4 @@ npm run lint         # 문법·정적 분석
 - **`sw.js` 의 app.js**: 인터넷 먼저, `?v=` 까지 같은 저장본만 대신 쓴다(`ignoreSearch` 는 오프라인일 때만). 배포 때 `index.html` 의 `app.js?v=` 를 올리고, `sw.js` 를 바꾸면 `VERSION` 도 올린다.
 - **폰(≤700px) 상단 탭**은 아이콘 위·글자 아래. 탭을 늘리면 320·360·390px 에서 모두 화면 안인지 확인(t17·t34).
 - **테스트**: 앱 코드를 읽을 때는 `tests/paths.js` 의 `appSource()` 를 쓴다(`index.html` 만 읽으면 앱 코드가 빠짐). 새 검사 t49(거래출처·자주 쓰는 거래·배포 뒤 버전 섞임). `tests/` 는 로컬 전용이라 다른 PC에는 따로 옮겨야 한다.
+- **서버 wipe 검사에 경조사(gj) 추가**: 3건 이상 → 0건, 6건 이상 → 절반 아래면 `wipe_guard`(`WIPE_CORE`). 검증 t47 [2-1]. **`server/Code.gs` 는 Apps Script 에 붙여 넣고 새 버전으로 배포해야 적용된다.**

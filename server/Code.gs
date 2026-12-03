@@ -182,18 +182,20 @@ function handleSave_(body) {
   }
 }
 
-const WIPE_LISTS = ['ai', 'bt', 'goals', 'installments'];
+const WIPE_LISTS = ['ai', 'bt', 'gj', 'goals', 'installments'];
+const WIPE_CORE = ['ai', 'bt', 'gj']; // 하나만 비거나 크게 줄어도 멈추는 목록: 자산 항목·예산 항목·경조사 기록(2026-12-04 gj 추가)
 const WIPE_SHRINK_MIN = 6;      // 이만큼 이상 있던 목록·달 수가
 const WIPE_SHRINK_RATIO = 0.5;  // 절반보다 적게 남으면 멈춤
 // 서버에는 있는데 이번 저장에서 빈 배열([])이 된 목록. 자산 항목(ai)·예산 항목(bt)이 3개 이상 있다가 비거나, 두 목록 이상이 한꺼번에 비면 막는다.
+// 경조사 기록(gj)도 자산·예산 항목과 같은 기준(3건 이상 → 0건, 6건 이상 → 절반 아래)으로 지킨다.
 // (예전 앱처럼 그 칸을 아예 안 보내면(undefined) 비운 것으로 보지 않음)
 // 2026-11-06 추가: 자산 항목·예산 항목이 6개 이상에서 절반 아래로 줄거나(기본 항목으로 바뀌는 경우 등),
 // 월별 자산값(assets)·월별 예산(budgets)의 달 수가 6개 이상에서 절반 아래로 줄어도 멈춘다. 일부러 지운 거면 앱 🔄 확인으로 통과(force).
 function wipeCheck_(cur, p) {
   const emptied = WIPE_LISTS.filter(k => Array.isArray(cur[k]) && cur[k].length > 0 && Array.isArray(p[k]) && p[k].length === 0);
-  const core = emptied.filter(k => (k === 'ai' || k === 'bt') && cur[k].length >= 3);
+  const core = emptied.filter(k => WIPE_CORE.indexOf(k) >= 0 && cur[k].length >= 3);
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-  const shrunk = ['ai', 'bt'].filter(k => Array.isArray(cur[k]) && cur[k].length >= WIPE_SHRINK_MIN && Array.isArray(p[k]) && p[k].length > 0 && p[k].length < cur[k].length * WIPE_SHRINK_RATIO)
+  const shrunk = WIPE_CORE.filter(k => Array.isArray(cur[k]) && cur[k].length >= WIPE_SHRINK_MIN && Array.isArray(p[k]) && p[k].length > 0 && p[k].length < cur[k].length * WIPE_SHRINK_RATIO)
     .concat(['assets', 'budgets'].filter(k => isObj(cur[k]) && Object.keys(cur[k]).length >= WIPE_SHRINK_MIN && isObj(p[k]) && Object.keys(p[k]).length < Object.keys(cur[k]).length * WIPE_SHRINK_RATIO));
   const out = (core.length || emptied.length >= 2) ? emptied.slice() : [];
   shrunk.forEach(k => { if (out.indexOf(k) < 0) out.push(k); });

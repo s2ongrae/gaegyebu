@@ -1668,7 +1668,7 @@ function syncNow(opts){
       }
       if(res&&res.error==='busy'){tries++;if(tries>4){fail('서버가 바빠요. 잠시 뒤 다시 시도해 주세요.');return;}setTimeout(attempt,1500);return;}
       if(res&&res.error==='wipe_guard'){ // 서버가 막음: 이 기기에서 자산 항목·예산 항목·목표·할부가 통째로 비어 있음(2026-11-04 같은 사고 방지)
-        var WN={ai:'자산 항목',bt:'예산 항목',goals:'목표',installments:'할부',assets:'월별 자산값',budgets:'월별 예산'};
+        var WN={ai:'자산 항목',bt:'예산 항목',gj:'경조사 기록',goals:'목표',installments:'할부',assets:'월별 자산값',budgets:'월별 예산'};
         _syncWipeBlocked={names:(res.lists||[]).map(function(k){return WN[k]||k;})};
         fail('동기화 멈춤: 이 기기에서 '+_syncWipeBlocked.names.join('·')+'이(가) 비었거나 크게 줄어서, 서버 데이터를 지키려고 저장을 막았어요. 다른 기기에서 확인하거나 📥 가져오기로 복원해 주세요. 일부러 지운 거면 🔄를 눌러 확인해 주세요.');return;
       }
