@@ -10206,7 +10206,8 @@ function gjPersons(recs){
 function gjUi(){
   var u=readObjKey(GJ_UI_KEY);
   return{
-    view:(u.view==='year')?'year':'person',
+    view:(u.view==='year'||u.view==='date')?u.view:'person',
+    sort:(u.sort==='asc')?'asc':'desc',
     dir:(u.dir==='in'||u.dir==='out')?u.dir:'',
     year:(typeof u.year==='string')?u.year:'',
     rel:(GJ_RELS.indexOf(u.rel)>=0)?u.rel:'',
@@ -10220,7 +10221,9 @@ function gjUiSet(k,v){
   try{localStorage.setItem(GJ_UI_KEY,JSON.stringify(u));}catch(e){}
 }
 function setGjFilter(k,v){gjUiSet(k,v);renderGj();}
-function switchGjView(v){gjUiSet('view',v==='year'?'year':'person');renderGj();}
+function switchGjView(v){gjUiSet('view',(v==='year'||v==='date')?v:'person');renderGj();}
+// 정렬: 최신순(desc, 기본) / 오래된순(asc) — 인물별·연도별·날짜별 보기에 모두 적용
+function setGjSort(v){gjUiSet('sort',v==='asc'?'asc':'desc');renderGj();}
 function onGjQ(v){gjUiSet('q',v);renderGjList(gjUi());}
 function onGjPersonToggle(el){
   if(!el)return;
@@ -10243,8 +10246,11 @@ function gjFiltered(){
     }
     return true;
   }).sort(function(a,b){
-    if((a.date||'')!==(b.date||''))return (a.date||'')<(b.date||'')?1:-1;
-    return String(b.id||'')<String(a.id||'')?-1:1;
+    var da=a.date||'',db=b.date||'';
+    if(da!==db)return (ui.sort==='asc')?((da<db)?-1:1):((da<db)?1:-1);
+    var ia=String(a.id||''),ib=String(b.id||'');
+    if(ia!==ib)return (ui.sort==='asc')?((ia<ib)?-1:1):((ia<ib)?1:-1);
+    return 0;
   });
 }
 // 같은 금액의 가계부 거래 후보(±3일). 이미 노트에 연결된 거래는 빼고 준다.
@@ -10319,9 +10325,14 @@ function syncYmBar(p){
 function renderGj(){
   if(!document.getElementById('pg-gj'))return;
   var ui=gjUi();
-  var vp=document.getElementById('gj-view-person'),vy=document.getElementById('gj-view-year');
-  if(vp)vp.classList[ui.view==='year'?'remove':'add']('on');
-  if(vy)vy.classList[ui.view==='year'?'add':'remove']('on');
+  var vids={person:'gj-view-person',year:'gj-view-year',date:'gj-view-date'};
+  Object.keys(vids).forEach(function(k){
+    var el=document.getElementById(vids[k]);
+    if(el)el.classList[(ui.view===k)?'add':'remove']('on');
+  });
+  var sd=document.getElementById('gj-sort-desc'),sa=document.getElementById('gj-sort-asc');
+  if(sd)sd.classList[(ui.sort==='desc')?'add':'remove']('on');
+  if(sa)sa.classList[(ui.sort==='asc')?'add':'remove']('on');
   renderGjKpi();
   renderGjFilters(ui);
   renderGjList(ui);
@@ -10403,7 +10414,22 @@ function gjRowHtml(g,txm,dups){
   +'</div>';
   return h;
 }
+// 날짜 표기: 올해면 '11.02', 다른 해면 '25.11.02' (요약 줄 좁은 곳용)
+function gjMDD(d){
+  var s=String(d||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return s||'—';
+  var cy=localToday().slice(0,4);
+  return (s.slice(0,4)===cy)?(Number(s.slice(5,7))+'.'+s.slice(8,10)):(s.slice(2,4)+'.'+Number(s.slice(5,7))+'.'+s.slice(8,10));
+}
+// 한 사람의 행사 유형별 건수(요약 배지용)
+function gjKindCounts(list){
+  var c={},out=[];
+  (list||[]).forEach(function(g){var k=(g&&GJ_KINDS.indexOf(g.kind)>=0)?g.kind:'기타';c[k]=(c[k]||0)+1;});
+  GJ_KINDS.forEach(function(k){if(c[k])out.push({k:k,n:c[k]});});
+  return out;
+}
 function gjPersonListHtml(recs,txm,dups,ui){
+  var sort=(ui&&ui.sort==='asc')?'asc':'desc';
   var groups={},order=[],last={};
   recs.forEach(function(g){
     var k=g.person||'(이름 없음)';
@@ -10412,38 +10438,68 @@ function gjPersonListHtml(recs,txm,dups,ui){
     if(!last[k]||(g.date||'')>(last[k]||''))last[k]=g.date||'';
   });
   order.sort(function(a,b){
-    if((last[a]||'')!==(last[b]||''))return (last[a]||'')<(last[b]||'')?1:-1;
+    if((last[a]||'')!==(last[b]||'')){
+      if(sort==='asc')return (last[a]||'')<(last[b]||'')?-1:1;
+      return (last[a]||'')<(last[b]||'')?1:-1;
+    }
     return a<b?-1:1;
   });
   var h='';
   order.forEach(function(name){
-    var list=groups[name].slice().sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1;});
+    var list=groups[name].slice().sort(function(a,b){
+      if((a.date||'')!==(b.date||''))return sort==='asc'?((a.date||'')<(b.date||'')?-1:1):((a.date||'')<(b.date||'')?1:-1);
+      return String(a.id||'')<String(b.id||'')?-1:1;
+    });
     var t=gjTotals(list);
     var rel='';
     for(var i=0;i<list.length;i++){if(list[i].rel&&list[i].rel!=='기타'){rel=list[i].rel;break;}}
     var open=(ui&&ui.open===name)?' open':'';
-    h+='<details class="fold-card gj-person" data-name="'+gjEsc(name)+'"'+(open?' open':'')+' ontoggle="onGjPersonToggle(this)">'
+    // 요약 줄: 토글을 열지 않아도 최근 날짜·건수·행사 유형·보냄/받음이 보이게
+    // (정렬을 오래된순으로 바꿔도 '최근'은 실제 가장 늦은 기록을 가리킨다)
+    var recent={};
+    for(var ri=0;ri<list.length;ri++){if(!recent.date||(list[ri].date||'')>(recent.date||''))recent=list[ri];}
+    var rdir=(recent.dir==='in')?'in':'out';
+    var rkind=(GJ_KINDS.indexOf(recent.kind)>=0)?recent.kind:'기타';
+    var kinds=gjKindCounts(list);
+    var kb=kinds.slice(0,3).map(function(x){
+      return '<span class="gj-pk" title="'+gjEsc(x.k)+' '+x.n+'건">'+(GJ_KIND_ICON[x.k]||'')+'<b>'+x.n+'</b></span>';
+    }).join('');
+    if(kinds.length>3)kb+='<span class="gj-pk" title="그 밖의 행사">+'+(kinds.length-3)+'</span>';
+    var amtH=(t.out?'<span class="gj-po">보냄 '+ff(t.out)+'</span>':'')+(t.inn?'<span class="gj-pi">받음 '+ff(t.inn)+'</span>':'');
+    var h2='<details class="fold-card gj-person" data-name="'+gjEsc(name)+'"'+(open?' open':'')+' ontoggle="onGjPersonToggle(this)">'
       +'<summary><span class="gj-pname">'+gjEsc(name)+'</span>'
         +(rel?'<span class="gj-prel">'+gjEsc(rel)+'</span>':'')
-        +'<span class="gj-psum"><span class="gj-po">보냄 '+ff(t.out)+'</span><span class="gj-pi">받음 '+ff(t.inn)+'</span>'
-        +'<b class="'+(t.net>0?'gj-vp':t.net<0?'gj-vn':'')+'">'+(t.net>0?'+':'')+ff(t.net)+'</b></span></summary>'
+        +'<span class="gj-psum"><b>'+t.count+'건</b>'
+          +(recent.date?'<span class="gj-pdate" title="최근 기록 '+gjEsc(recent.date)+'">최근 '+gjEsc(gjMDD(recent.date))+'</span>':'')+'</span>'
+        +'<span class="gj-pline">'
+          +(recent.date?'<span class="gj-pdir '+rdir+'" title="최근 기록 · '+gjEsc(rkind)+' · '+(rdir==='in'?'받음':'보냄')+'">'+(rdir==='in'?'📥 받음':'📤 보냄')+'</span>':'')
+          +(kb?'<span class="gj-pkinds">'+kb+'</span>':'')
+          +amtH
+          +'<b class="gj-pnet '+(t.net>0?'gj-vp':t.net<0?'gj-vn':'')+'">'+(t.net>0?'+':'')+ff(t.net)+'</b>'
+        +'</span>'
+      +'</summary>'
       +'<div class="gj-tl">'+list.map(function(g){return gjRowHtml(g,txm,dups);}).join('')+'</div>'
     +'</details>';
+    h+=h2;
   });
   return h;
 }
-function gjYearListHtml(recs,txm,dups){
+function gjYearListHtml(recs,txm,dups,ui){
+  var sort=(ui&&ui.sort==='asc')?'asc':'desc';
   var groups={},years=[];
   recs.forEach(function(g){
-    var y=String(g.date||'').slice(0,4)||'날짜 없음';
+    var y=String(g.date||'').slice(0,4)||'날짜없음';
     if(!groups[y]){groups[y]=[];years.push(y);}
     groups[y].push(g);
   });
-  years.sort(function(a,b){return a<b?1:-1;});
+  years.sort(function(a,b){return sort==='asc'?(a<b?-1:1):(a<b?1:-1);});
   var cy=localToday().slice(0,4);
   var h='';
   years.forEach(function(y){
-    var list=groups[y].slice().sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1;});
+    var list=groups[y].slice().sort(function(a,b){
+      if((a.date||'')!==(b.date||''))return sort==='asc'?((a.date||'')<(b.date||'')?-1:1):((a.date||'')<(b.date||'')?1:-1);
+      return String(a.id||'')<String(b.id||'')?-1:1;
+    });
     var t=gjTotals(list);
     h+='<details class="fold-card gj-year"'+(y===cy?' open':'')+'>'
       +'<summary><span class="gj-pname">'+gjEsc(y)+'</span><span class="gj-prel">'+t.count+'건</span>'
@@ -10451,6 +10507,32 @@ function gjYearListHtml(recs,txm,dups){
       +'<b class="'+(t.net>0?'gj-vp':t.net<0?'gj-vn':'')+'">'+(t.net>0?'+':'')+ff(t.net)+'</b></span></summary>'
       +'<div class="gj-tl">'+list.map(function(g){return gjRowHtml(g,txm,dups);}).join('')+'</div>'
     +'</details>';
+  });
+  return h;
+}
+// 날짜별 보기: 인물·연도로 접지 않고 모든 기록을 날짜순으로 바로 보여 준다(월 머리말로 구분).
+function gjDateListHtml(recs,txm,dups,ui){
+  var sort=(ui&&ui.sort==='asc')?'asc':'desc';
+  var groups={},order=[];
+  recs.forEach(function(g){
+    var m=String(g.date||'').slice(0,7)||'날짜없음';
+    if(!groups[m]){groups[m]=[];order.push(m);}
+    groups[m].push(g);
+  });
+  order.sort(function(a,b){return sort==='asc'?(a<b?-1:1):(a<b?1:-1);});
+  var h='';
+  order.forEach(function(m){
+    var list=groups[m];
+    var t=gjTotals(list);
+    var label=/^\d{4}-\d{2}$/.test(m)?(m.slice(0,4)+'년 '+Number(m.slice(5,7))+'월'):'날짜없음';
+    var mt=[];
+    if(t.out)mt.push('보냄 '+ff(t.out));
+    if(t.inn)mt.push('받음 '+ff(t.inn));
+    h+='<div class="card gj-month">'
+      +'<div class="gj-mhead"><b>'+gjEsc(label)+'</b><span>'+list.length+'건</span>'
+      +'<span class="gj-mamt">'+(mt.length?mt.join(' · '):'')+'</span></div>'
+      +'<div class="gj-tl gj-mtl">'+list.map(function(g){return gjRowHtml(g,txm,dups);}).join('')+'</div>'
+    +'</div>';
   });
   return h;
 }
@@ -10467,7 +10549,9 @@ function renderGjList(ui){
   }
   var txm=gjTxMap();
   var dups=gjDuplicateLinkIds(recs);
-  host.innerHTML=(ui.view==='year')?gjYearListHtml(recs,txm,dups):gjPersonListHtml(recs,txm,dups,ui);
+  host.innerHTML=(ui.view==='year')?gjYearListHtml(recs,txm,dups,ui)
+    :(ui.view==='date')?gjDateListHtml(recs,txm,dups,ui)
+    :gjPersonListHtml(recs,txm,dups,ui);
 }
 
 /* ── 입력/수정 창 ────────────────────────────────────────────────────── */
@@ -10557,7 +10641,7 @@ function setGjForm(g){
   document.getElementById('gj-reply').checked=!!(g&&g.reply);
   setGjDir((g&&g.dir==='in')?'in':'out');
   gjSetKind((g&&GJ_KINDS.indexOf(g.kind)>=0)?g.kind:'결혼');
-  var mode=(g&&GJ_MODES.indexOf(g.syncMode)>=0)?g.syncMode:'record_only';
+  var mode=(g&&GJ_MODES.indexOf(g.syncMode)>=0)?g.syncMode:'auto_created';
   var rs=document.querySelectorAll('input[name="gj-linkmode"]');
   for(var i=0;i<rs.length;i++)rs[i].checked=(rs[i].value===mode);
   onGjLinkMode();
@@ -10571,7 +10655,8 @@ function openGjNew(prefill){
   var p=prefill||{};
   setGjForm({date:p.date||localToday(),dir:p.dir||'out',kind:p.kind||'결혼',rel:p.rel||'지인',amount:p.amount||0,
     person:p.person||'',place:p.place||'',gift:p.gift||'',memo:p.memo||'',reply:!!p.reply,
-    syncMode:p.syncMode||'record_only',txId:p.txId||''});
+    // 새 기록의 기본값은 '가계부에도 자동 추가(auto_created)' — 직접 해제할 때만 노트 전용
+    syncMode:p.syncMode||'auto_created',txId:p.txId||''});
   if(p.txId){gjFillTxSelect({txId:p.txId},p.txId);}
   var t=document.getElementById('gj-md-title');if(t)t.textContent='💐 경조사 기록 추가';
   var d=document.getElementById('gj-delbtn');if(d)d.style.display='none';
@@ -10816,7 +10901,7 @@ function gjCsvMap(text){
       place:cell('place'),
       gift:cell('gift'),
       memo:cell('memo'),
-      syncMode:'record_only',
+      syncMode:'record_only',   // 일괄 가져오기는 기록 전용이 기본(이중 집계 방지) — 사용자가 건별로 연결한다
       txId:'',
       reply:false
     };

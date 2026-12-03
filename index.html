@@ -1076,6 +1076,25 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .gj-prel{font-size:12px;font-weight:700;color:var(--mu2);background:var(--sf3);border-radius:8px;padding:1px 6px}
 .gj-psum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;font-size:12px;font-weight:700;color:var(--mu2);min-width:0}
 .gj-psum .gj-po,.gj-psum .gj-pi,.gj-psum b{white-space:nowrap}
+.gj-pdate{font-size:12px;font-weight:700;color:var(--mu);white-space:nowrap}
+/* 요약 둘째 줄 — 토글 없이 행사유형·최근 보냄/받음·금액을 한눈에 */
+.gj-pline{flex:1 1 100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;margin-top:3px}
+.gj-pkinds{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.gj-pk{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:800;background:var(--sf3);color:var(--mu2);border-radius:7px;padding:1px 5px;line-height:1.4;white-space:nowrap}
+.gj-pk b{font-weight:900;color:var(--tx)}
+.gj-pdir{font-size:12px;font-weight:900;border-radius:7px;padding:1px 6px;white-space:nowrap}
+.gj-pdir.out{background:#fde2e2;color:#b91c1c}
+.gj-pdir.in{background:#dcfce7;color:#15803d}
+.gj-pnet{white-space:nowrap;font-weight:900}
+.gj-sortrow{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.gj-sortrow .gj-chip{padding:7px 12px}
+.gj-sortlab{font-size:12px;font-weight:800;color:var(--mu);white-space:nowrap}
+.gj-month{margin-bottom:8px;padding:8px 12px}
+.gj-mhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--tx);padding:1px 2px 7px;border-bottom:1px dashed var(--bd)}
+.gj-mhead b{font-weight:900}
+.gj-mhead span{font-size:12px;font-weight:700;color:var(--mu2);white-space:nowrap}
+.gj-mhead .gj-mamt{margin-left:auto}
+.gj-tl.gj-mtl{margin-top:0;border-top:none}
 .gj-tl{margin-top:8px;border-top:1px dashed var(--bd)}
 .gj-row{display:flex;gap:8px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd)}
 .gj-row:last-child{border-bottom:none}
@@ -1393,7 +1412,13 @@ button.gj-bdg{cursor:pointer}
   <div class="gj-subtabs">
     <button class="nb gj-subtab on" onclick="switchGjView('person')" id="gj-view-person">👤 인물별</button>
     <button class="nb gj-subtab" onclick="switchGjView('year')" id="gj-view-year">🗓 연도별</button>
-    <button class="nb gj-subtab" onclick="openGjCsv()" style="margin-left:auto">📥 CSV 가져오기</button>
+    <button class="nb gj-subtab" onclick="switchGjView('date')" id="gj-view-date">📅 날짜별</button>
+    <button class="nb gj-subtab" onclick="openGjCsv()" style="margin-left:auto">📥 CSV</button>
+  </div>
+  <div class="gj-sortrow" role="group" aria-label="정렬">
+    <span class="gj-sortlab">정렬</span>
+    <button type="button" class="gj-chip on" id="gj-sort-desc" onclick="setGjSort('desc')" title="최신 날짜부터">최신순 ↓</button>
+    <button type="button" class="gj-chip" id="gj-sort-asc" onclick="setGjSort('asc')" title="오래된 날짜부터">오래된순 ↑</button>
   </div>
   <div id="d-gj-kpi"></div>
   <div id="d-gj-filters"></div>
@@ -1537,9 +1562,9 @@ button.gj-bdg{cursor:pointer}
     <label class="gj-chk"><input type="checkbox" id="gj-reply"> 답례·회수 완료</label>
     <div class="sec-divider" style="margin:14px 0 8px">🔗 가계부 연결</div>
     <div class="gj-linkopts">
-      <label><input type="radio" name="gj-linkmode" value="record_only" checked onchange="onGjLinkMode()"> 노트에만 기록 <span style="color:var(--mu);font-size:12px">— 가계부 합계에 더하지 않음</span></label>
+      <label><input type="radio" name="gj-linkmode" value="auto_created" checked onchange="onGjLinkMode()"> 가계부에도 자동 추가 <span style="color:var(--mu);font-size:12px">— 기본 · 지출/수입 기록도 함께 생김</span></label>
+      <label><input type="radio" name="gj-linkmode" value="record_only" onchange="onGjLinkMode()"> 노트에만 기록 <span style="color:var(--mu);font-size:12px">— 가계부 합계에 더하지 않음</span></label>
       <label><input type="radio" name="gj-linkmode" value="linked" onchange="onGjLinkMode()"> 기존 가계부 기록과 연결 <span style="color:var(--mu);font-size:12px">— 중복 입력 방지</span></label>
-      <label><input type="radio" name="gj-linkmode" value="auto_created" onchange="onGjLinkMode()"> 가계부 기록 자동 만들기</label>
     </div>
     <div id="gj-link-pick" style="display:none;margin-top:8px">
       <select id="gj-txsel" class="gj-txsel"></select>
@@ -1575,6 +1600,6 @@ button.gj-bdg{cursor:pointer}
   </div>
 </div>
 
-<script src="app.js?v=20261203a"></script>
+<script src="app.js?v=20261203b"></script>
 </body>
 </html>
