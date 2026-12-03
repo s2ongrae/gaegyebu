@@ -1050,6 +1050,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
   .nav{padding-left:8px}
   .his-row-grid{gap:4px}
 }
+/* 폰: 상단 탭 7개가 모두 한 화면에 들어오게 아이콘 위·글자 아래로 쌓는다(가로로 두면 390px에서 경조사 탭이 화면 밖이었음, 2026-12-04) */
+@media(max-width:700px){
+  .nav .nb{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 1px;font-size:12px;line-height:1.15;letter-spacing:-.3px}
+  .nav .nb-i{font-size:15px;line-height:1.1}
+}
 /* ── 💐 경조사 노트 (gj) — 2026-12-03 추가 ───────────────────────────────
    누적형 탭. 전역 연/월 바는 이 탭에서 숨기고, 필터는 화면 안 칩으로 한다.
    폰(360px) 규칙: 좁은 칸은 minmax(0,1fr)/min-width:0, 글자 12px 이상, 가로 스크롤은 칩 줄에서만. */
@@ -1169,13 +1174,13 @@ button.gj-bdg{cursor:pointer}
 </div>
 <nav class="nav">
   <div class="logo">💰<span class="logo-t"> 가계부</span></div>
-  <button class="nb on" onclick="go('dash')" id="nb-dash">📊 전체</button>
-  <button class="nb" onclick="go('mon')" id="nb-mon">📅 월별</button>
-  <button class="nb" onclick="go('inp')" id="nb-inp">✏️ 입력/내역</button>
-  <button class="nb" onclick="go('bud')" id="nb-bud">🎯 예산</button>
-  <button class="nb" onclick="go('ast')" id="nb-ast">🏦 자산</button>
-  <button class="nb" onclick="go('stk')" id="nb-stk">📈 주식</button>
-  <button class="nb" onclick="go('gj')" id="nb-gj">💐 경조사</button>
+  <button class="nb on" onclick="go('dash')" id="nb-dash"><span class="nb-i">📊</span> 전체</button>
+  <button class="nb" onclick="go('mon')" id="nb-mon"><span class="nb-i">📅</span> 월별</button>
+  <button class="nb" onclick="go('inp')" id="nb-inp"><span class="nb-i">✏️</span> 입력/내역</button>
+  <button class="nb" onclick="go('bud')" id="nb-bud"><span class="nb-i">🎯</span> 예산</button>
+  <button class="nb" onclick="go('ast')" id="nb-ast"><span class="nb-i">🏦</span> 자산</button>
+  <button class="nb" onclick="go('stk')" id="nb-stk"><span class="nb-i">📈</span> 주식</button>
+  <button class="nb" onclick="go('gj')" id="nb-gj"><span class="nb-i">💐</span> 경조사</button>
   <!-- 다른 내 웹앱으로 가는 링크(새 창). 포털: 내 웹앱 모음 · 보험관리: insurance-manager -->
   <a class="nl nl-first" id="nl-portal" href="https://s2ongrae.github.io/" target="_blank" rel="noopener" title="포털(내 웹앱 모음)">🏠<span class="nl-t"> 포털</span></a>
   <a class="nl" id="nl-ins" href="https://s2ongrae.github.io/insurance-manager/" target="_blank" rel="noopener" title="보험관리 툴">🛡️<span class="nl-t"> 보험관리</span></a>
@@ -1600,6 +1605,6 @@ button.gj-bdg{cursor:pointer}
   </div>
 </div>
 
-<script src="app.js?v=20261203b"></script>
+<script src="app.js?v=20261204a"></script>
 </body>
 </html>

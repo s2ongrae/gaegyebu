@@ -19,7 +19,7 @@
 ## 구조
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 앱 전체(HTML+CSS+JS 한 파일, 약 9,600줄). GitHub Pages로 서비스 |
+| `index.html` · `app.js` | 화면(HTML+CSS)과 앱 코드(JS, 약 11,000줄). GitHub Pages로 서비스 |
 | `sw.js` · `manifest.webmanifest` · `icon-*.png` · `apple-touch-icon.png` · `favicon.png` | 홈 화면 설치(PWA)·오프라인 |
 | `server/Code.gs` | 구글 Apps Script 서버(드라이브 `가계부/가계부_데이터.json` 저장). **GitHub 배포와 별개로 Apps Script 편집기에 직접 붙여 넣어야 반영됨** |
 | `tools/toss-sync/` | 노트북 전용 토스증권 동기화(조회 전용, 외부 패키지 없음). `README.md` 참고 |
@@ -142,3 +142,12 @@ npm run lint         # 문법·정적 분석
 - 거래가 지워져도 노트의 `txId` 는 지우지 않는다 → `⚠️ 거래 삭제됨` 표시 + `다시 만들기`/`연결 해제`. (지우면 다시 연결할 수 없다.)
 - `SYNC_COLS`·`sanitizeDB`·`applyMergedPayload` 에 `gj` 가 들어 있다. 새 필드를 추가하면 `gjSanitizeRecord` 도 같이 고친다.
 - 점검: `node tools/gj-check.js` (87건). 설계·뷔투 답변은 `docs/경조사_노트.md`.
+
+## 2026-12-04 거래출처 관리·업데이트·폰 탭
+
+- **거래출처 관리**: 추가한 결제수단은 `gaegyebu_pays_custom`(기기별). 앱을 켤 때 이 칸을 비우고 거래의 결제수단을 바꾸던 `migratePaysCleanup` 은 지웠다 — 다시 만들지 말 것. 🗑️ 는 선택지에서만 빼고 **이미 적은 거래는 바꾸지 않는다**.
+- **자주 쓰는 거래 관리**: 🗑️ 는 `gaegyebu_quick_excl` 에 넣어 제외, `전체 제외 해제` 로 되돌림.
+- **글자 안전 처리는 `escCatHtml()`** 하나(`escHtml` 은 없는 함수라 오류가 났음).
+- **`sw.js` 의 app.js**: 인터넷 먼저, `?v=` 까지 같은 저장본만 대신 쓴다(`ignoreSearch` 는 오프라인일 때만). 배포 때 `index.html` 의 `app.js?v=` 를 올리고, `sw.js` 를 바꾸면 `VERSION` 도 올린다.
+- **폰(≤700px) 상단 탭**은 아이콘 위·글자 아래. 탭을 늘리면 320·360·390px 에서 모두 화면 안인지 확인(t17·t34).
+- **테스트**: 앱 코드를 읽을 때는 `tests/paths.js` 의 `appSource()` 를 쓴다(`index.html` 만 읽으면 앱 코드가 빠짐). 새 검사 t49(거래출처·자주 쓰는 거래·배포 뒤 버전 섞임). `tests/` 는 로컬 전용이라 다른 PC에는 따로 옮겨야 한다.

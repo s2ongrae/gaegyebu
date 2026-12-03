@@ -83,20 +83,8 @@ function normalizePayment(raw){
   return'현금';
 }
 var PAYS_CUSTOM_KEY='gaegyebu_pays_custom';
-// 예전 버전에서 실수로 결제수단을 새로 만들어버린 걸 정리하는 1회성 마이그레이션
-function migratePaysCleanup(){
-  var extra=[];
-  extra=readArrKey(PAYS_CUSTOM_KEY).filter(function(x){return typeof x==='string';});
-  if(!extra.length)return;
-  var db=loadDB();var changed=false;
-  (db.txs||[]).forEach(function(t){
-    if(t.payment&&extra.indexOf(t.payment)>=0){t.payment=normalizePayment(t.payment);changed=true;}
-  });
-  if(changed){localStorage.setItem('gaegyebu',JSON.stringify(db));scheduleSync();}
-  var idx=PAYS.length;
-  extra.forEach(function(p){var i=PAYS.indexOf(p);if(i>=0)PAYS.splice(i,1);});
-  localStorage.removeItem(PAYS_CUSTOM_KEY);
-}
+// (2026-12-04) 앱을 켤 때마다 이 목록을 비우고 해당 거래의 결제수단을 바꾸던 옛 정리 코드(migratePaysCleanup)는 지웠다.
+// 같은 저장 칸을 '거래출처 관리'가 쓰게 되면서, 추가한 결제수단이 다음에 켤 때 사라지고 거래까지 바뀌었기 때문이다. 다시 만들지 말 것.
 
 // ── 거래출처 관리(설정 화면) ──────────────────────────────────
 // 기본 PAYS 7개는 코드에 하드코딩돼 있으므로 지울 수 없고, 사용자가 직접 추가한 것만 관리 가능하다.
@@ -117,36 +105,33 @@ function addPayMgr(){
   var v=(document.getElementById("paymgr-new").value||"").trim();
   var res=document.getElementById("paymgr-res");
   if(!v){if(res)res.innerHTML="<div class=\"al wrn\" style=\"font-size:11px\">이름을 입력해주세요.</div>";return;}
-  if(PAYS.indexOf(v)>=0){if(res)res.innerHTML="<div class=\"al wrn\" style=\"font-size:11px\">"+escHtml(v)+"는 기본 목록에 있는 값이에요. 기본 값은 지울 수 없어요.</div>";return;}
+  if(PAYS.indexOf(v)>=0){if(res)res.innerHTML="<div class=\"al wrn\" style=\"font-size:11px\">"+escCatHtml(v)+"는 기본 목록에 있는 값이에요. 기본 값은 지울 수 없어요.</div>";return;}
   if(readPayMgrExtra().indexOf(v)>=0){if(res)res.innerHTML="<div class=\"al inf\" style=\"font-size:11px\">이미 추가된 값이에요.</div>";return;}
   var list=readPayMgrExtra();list.push(v);writePayMgrExtra(list);
   document.getElementById("paymgr-new").value="";
   renderPayMgr();
-  if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">"+escHtml(v)+" 추가했어요.</div>";
+  if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">"+escCatHtml(v)+" 추가했어요.</div>";
   refreshPaySelects();
 }
 function removePayMgr(p){
   var list=readPayMgrExtra().filter(function(x){return x!==p;});
   writePayMgrExtra(list);
-  var db=loadDB();var changed=false;
-  (db.txs||[]).forEach(function(t){if(t.payment===p){t.payment=normalizePayment(p);changed=true;}});
-  if(changed){localStorage.setItem("gaegyebu",JSON.stringify(db));scheduleSync();}
   renderPayMgr();
   refreshPaySelects();
-  var res=document.getElementById("paymgr-res");if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">"+escHtml(p)+"를 제거했어요. 과거 내역은 자동으로 기본 결제수단으로 정리됐습니다.</div>";
+  var res=document.getElementById("paymgr-res");if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">"+escCatHtml(p)+"를 목록에서 뺐어요. 이미 적은 내역은 그대로예요.</div>";
 }
 function renderPayMgr(){
   var el=document.getElementById("paymgr-list");if(!el)return;
   var extra=readPayMgrExtra();
-  if(!extra.length){el.innerHTML="<span style=\"font-size:12px;color:var(--mu)\">추가한 결제수단이 없어요. 아래에新加로 넣을 수 있어요.</span>";return;}
-  el.innerHTML=extra.map(function(p){return "<span style=\"display:inline-flex;align-items:center;gap:4px;background:var(--sf2);border:1px solid var(--bd2);border-radius:14px;padding:3px 8px;font-size:12px\">"+escHtml(p)+" <button onclick=\"removePayMgr(\\\""+p.replace(/"/g,"\\\"")+"\\\")\" style=\"border:none;background:none;color:var(--br);cursor:pointer;font-size:14px;line-height:1;padding:0 2px\" title=\"제거\">🗑️</button></span>";}).join("");
+  if(!extra.length){el.innerHTML="<span style=\"font-size:12px;color:var(--mu)\">추가한 결제수단이 없어요. 아래에서 추가할 수 있어요.</span>";return;}
+  el.innerHTML=extra.map(function(p){return "<span style=\"display:inline-flex;align-items:center;gap:4px;background:var(--sf2);border:1px solid var(--bd2);border-radius:14px;padding:3px 8px;font-size:12px\">"+escCatHtml(p)+" <button data-p=\""+escCatHtml(p)+"\" onclick=\"removePayMgr(this.dataset.p)\" style=\"border:none;background:none;color:var(--br);cursor:pointer;font-size:14px;line-height:1;padding:0 2px\" title=\"제거\">🗑️</button></span>";}).join("");
 }
 function refreshPaySelects(){
   ["ti-pay","em-pay"].forEach(function(id){
     var sel=document.getElementById(id);if(!sel)return;
     var cur=sel.value;
     var html="";
-    allPaysList().forEach(function(p){html+="<option value=\""+escHtml(p)+"\">"+escHtml(p)+"</option>";});
+    allPaysList().forEach(function(p){html+="<option value=\""+escCatHtml(p)+"\">"+escCatHtml(p)+"</option>";});
     sel.innerHTML=html;
     if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur;}))sel.value=cur;
   });
@@ -2526,9 +2511,8 @@ function initApp(){
   calYM=curYM;
   document.getElementById('ti-date').value=localYMD(now);_tiAutoDate=localYMD(now);
   initTxKeys();
-  migratePaysCleanup();
   var ps=document.getElementById('ti-pay');var eps=document.getElementById('em-pay');
-  PAYS.forEach(function(p){var o=document.createElement('option');o.value=o.textContent=p;ps.appendChild(o);var o2=document.createElement('option');o2.value=o2.textContent=p;eps.appendChild(o2);});
+  allPaysList().forEach(function(p){var o=document.createElement('option');o.value=o.textContent=p;ps.appendChild(o);var o2=document.createElement('option');o2.value=o2.textContent=p;eps.appendChild(o2);});
   buildMidSelectOptions();
   var sm=document.getElementById('s-mid');Object.keys(CATS).forEach(function(m){var o=document.createElement('option');o.value=o.textContent=m;sm.appendChild(o);});
   // 로컬 데이터 먼저 즉시 렌더링
@@ -2969,12 +2953,14 @@ function quickTxListExcl(){
   var excl={};readQuickExcl().forEach(function(k){excl[k]=true;});
   return quickTxList().filter(function(e){return !excl[quickExclKey(e)];});
 }
-function removeQuickExcl(e){
-  var k=quickExclKey(e);
-  var list=readQuickExcl().filter(function(x){return x!==k;});
+// 화면 목록의 i번째 거래를 '제외 목록'에 넣는다(목록에서 빠짐)
+function removeQuickExcl(i){
+  var e=quickTxListExcl()[i];if(!e)return;
+  var k=quickExclKey(e),list=readQuickExcl();
+  if(list.indexOf(k)<0)list.push(k);
   writeQuickExcl(list);
   renderQuickMgr();
-  var res=document.getElementById("quickmgr-res");if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">목록에서 제외했어요. 🔄 재계산으로 다시 잡을 수 있어요.</div>";
+  var res=document.getElementById("quickmgr-res");if(res)res.innerHTML="<div class=\"al suc\" style=\"font-size:11px\">목록에서 제외했어요. '전체 제외 해제'를 누르면 다시 나와요.</div>";
 }
 function refreshQuickMgr(){
   _quickCache.key="";
@@ -2990,7 +2976,7 @@ function renderQuickMgr(){
   var el=document.getElementById("quickmgr-list");if(!el)return;
   var list=quickTxListExcl();
   if(!list.length){el.innerHTML="<span style=\"font-size:12px;color:var(--mu)\">자주 쓰는 거래가 없어요. 🔄 재계산으로 최신 상태를 확인하거나, 거래를 더 입력해보세요.</span>";return;}
-  el.innerHTML=list.map(function(e){return "<span style=\"display:inline-flex;align-items:center;gap:4px;background:var(--sf2);border:1px solid var(--bd2);border-radius:14px;padding:3px 8px;font-size:12px\">"+(SUB_ICON[e.sub]||CE[e.mid]||"")+" "+escHtml(e.memo||e.sub)+" <span style=\"color:var(--mu);font-size:11px\">· "+escHtml(e.mid+"/"+e.sub)+(e.payment?" · "+escHtml(e.payment):"")+" · "+e.n+"번</span> <button onclick=\"removeQuickExcl({"+e.mid+":"+JSON.stringify(e.mid).slice(1,-1)+","+e.sub+":"+JSON.stringify(e.sub).slice(1,-1)+","+e.memo+":"+JSON.stringify(e.memo||"").slice(1,-1)+","+e.payment+":"+JSON.stringify(e.payment||"").slice(1,-1)+"})\" style=\"border:none;background:none;color:var(--br);cursor:pointer;font-size:14px;line-height:1;padding:0 2px\" title=\"목록에서 제거\">🗑️</button></span>";}).join("");
+  el.innerHTML=list.map(function(e,i){return "<span style=\"display:inline-flex;align-items:center;gap:4px;background:var(--sf2);border:1px solid var(--bd2);border-radius:14px;padding:3px 8px;font-size:12px\">"+(SUB_ICON[e.sub]||CE[e.mid]||"")+" "+escCatHtml(e.memo||e.sub)+" <span style=\"color:var(--mu);font-size:11px\">· "+escCatHtml(e.mid+"/"+e.sub)+(e.payment?" · "+escCatHtml(e.payment):"")+" · "+e.n+"번</span> <button onclick=\"removeQuickExcl("+i+")\" style=\"border:none;background:none;color:var(--br);cursor:pointer;font-size:14px;line-height:1;padding:0 2px\" title=\"목록에서 제거\">🗑️</button></span>";}).join("");
 }
 // 카테고리 검색에서 과거 메모(가게 이름)도 찾기: 메모 → 가장 많이 쓴 분류·결제수단
 var _memoIdxCache={key:'',idx:null};

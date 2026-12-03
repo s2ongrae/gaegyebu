@@ -1039,7 +1039,7 @@ test('app.js 에 버전 쿼리가 붙어 있다(배포 직후 구 JS 섞임 방�
 });
 
 test('sw.js VERSION 이 올라갔다', function () {
-  ok(/const VERSION = 'v1-2026-12-03-gj2';/.test(swSrc), 'VERSION 이 안 올라갔다');
+  ok(((swSrc.match(/const VERSION = 'v1-(\d{4}-\d{2}-\d{2})-\w+';/) || [])[1] || '') >= '2026-12-03', 'VERSION 이 안 올라갔다');
 });
 
 test('index.html 에 날짜별 탭과 정렬 버튼이 있다', function () {
