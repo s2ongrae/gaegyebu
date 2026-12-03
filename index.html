@@ -1050,6 +1050,92 @@ body{word-break:keep-all;overflow-wrap:break-word}
   .nav{padding-left:8px}
   .his-row-grid{gap:4px}
 }
+/* ── 💐 경조사 노트 (gj) — 2026-12-03 추가 ───────────────────────────────
+   누적형 탭. 전역 연/월 바는 이 탭에서 숨기고, 필터는 화면 안 칩으로 한다.
+   폰(360px) 규칙: 좁은 칸은 minmax(0,1fr)/min-width:0, 글자 12px 이상, 가로 스크롤은 칩 줄에서만. */
+.gj-subtabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--bd);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gj-subtab{flex:0 0 auto}
+.gj-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.gj-kpis .kpi{padding:10px 12px;min-width:0}
+.gj-k{font-size:12px;font-weight:800;color:var(--mu)}
+.gj-v{font-size:17px;font-weight:900;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gj-s{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35;word-break:keep-all}
+.gj-vp{color:var(--gn)}
+.gj-vn{color:var(--rd)}
+.gj-vw{color:var(--rd)}
+.gj-searchrow{margin-bottom:8px}
+.gj-q{width:100%;box-sizing:border-box}
+.gj-chiprows{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.gj-chiprow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.gj-chip{flex:0 0 auto;border:1px solid var(--bd2);background:var(--sf2);color:var(--mu2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.25}
+.gj-chip.on{background:var(--bl);border-color:var(--bl);color:#fff}
+.gj-person,.gj-year{margin-bottom:8px;padding:10px 12px}
+.gj-person>summary,.gj-year>summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer;font-size:13px;font-weight:800;color:var(--tx);list-style:none}
+.gj-person>summary::-webkit-details-marker,.gj-year>summary::-webkit-details-marker{display:none}
+.gj-pname{font-weight:900}
+.gj-prel{font-size:12px;font-weight:700;color:var(--mu2);background:var(--sf3);border-radius:8px;padding:1px 6px}
+.gj-psum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;font-size:12px;font-weight:700;color:var(--mu2);min-width:0}
+.gj-psum .gj-po,.gj-psum .gj-pi,.gj-psum b{white-space:nowrap}
+.gj-tl{margin-top:8px;border-top:1px dashed var(--bd)}
+.gj-row{display:flex;gap:8px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd)}
+.gj-row:last-child{border-bottom:none}
+.gj-dt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;width:44px}
+.gj-dt b{font-size:12px;font-weight:800;color:var(--mu2);white-space:nowrap}
+.gj-db{font-size:12px;font-weight:800;padding:1px 5px;border-radius:7px;white-space:nowrap}
+.gj-db.out{background:#fde2e2;color:#b91c1c}
+.gj-db.in{background:#dcfce7;color:#15803d}
+.gj-mainc{flex:1 1 auto;min-width:0}
+.gj-tt{font-size:13px;font-weight:800;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gj-sub{font-size:12px;color:var(--mu2);margin-top:2px;line-height:1.4;word-break:keep-all}
+.gj-bdgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.gj-bdg{border:none;font-family:inherit;font-size:12px;font-weight:800;padding:2px 6px;border-radius:8px;line-height:1.3;white-space:nowrap;cursor:default}
+button.gj-bdg{cursor:pointer}
+.gj-b-auto{background:#ede9fe;color:#5b21b6}
+.gj-b-link{background:#dbeafe;color:#1e40af}
+.gj-b-warn{background:#fef3c7;color:#92400e}
+.gj-b-bad{background:#fee2e2;color:#b91c1c}
+.gj-b-reply{background:#ffedd5;color:#9a3412}
+.gj-b-sug{background:#e0f2fe;color:#075985}
+.gj-amtc{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.gj-amt{font-size:13px;font-weight:900;white-space:nowrap}
+.gj-amt.out{color:var(--tx)}
+.gj-amt.in{color:var(--gn)}
+.gj-rowbtns{display:flex;gap:4px}
+.gj-ib{padding:2px 6px!important;font-size:12px!important}
+.gj-empty{text-align:center;color:var(--mu);font-size:13px;padding:26px 8px;line-height:1.7}
+.gj-fab{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:none;background:var(--bl);color:#fff;font-size:26px;font-weight:700;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:150;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.gj-fab:active{transform:scale(.96)}
+.gj-dirtog{display:flex;gap:6px;margin-bottom:10px}
+.gj-dirbtn{flex:1 1 0;min-width:0;border:1px solid var(--bd2);background:var(--sf2);color:var(--mu2);border-radius:var(--rs);padding:8px 6px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+.gj-dirbtn.on{background:var(--bl);border-color:var(--bl);color:#fff}
+.gj-chips{display:flex;gap:6px;flex-wrap:wrap}
+.gj-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0 2px;cursor:pointer}
+.gj-chk input{width:16px;height:16px;accent-color:var(--bl);flex:0 0 auto}
+.gj-linkopts{display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--tx)}
+.gj-linkopts label{display:flex;align-items:center;gap:8px;cursor:pointer;line-height:1.4;flex-wrap:wrap}
+.gj-linkopts input{width:16px;height:16px;accent-color:var(--bl);flex:0 0 auto}
+.gj-txsel{width:100%;background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:8px 10px;border-radius:var(--rs);font-size:12.5px;font-family:inherit;outline:none;box-sizing:border-box}
+.gj-csv-tb{margin-top:8px;border:1px solid var(--bd);border-radius:var(--rs);max-height:240px;overflow:auto}
+.gj-csv-r{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:12px;line-height:1.4}
+.gj-csv-r:last-child{border-bottom:none}
+.gj-csv-r.bad{background:#fef2f2}
+.gj-csv-l{flex:0 0 22px;color:var(--mu);text-align:right}
+.gj-csv-c{flex:1 1 auto;min-width:0;word-break:break-all}
+.gj-csv-e{flex:0 0 auto;color:#b91c1c;font-weight:800}
+.gj-csv-more{padding:6px 8px;font-size:12px;color:var(--mu)}
+@media(max-width:700px){
+  .gj-kpis{grid-template-columns:1fr 1fr}
+  .gj-kpis .kpi{padding:9px 11px}
+  .gj-v{font-size:15.5px}
+  .gj-row{padding:10px 2px}
+  .gj-fab{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){
+  .gj-kpis{gap:6px}
+  .gj-v{font-size:14.5px}
+  .gj-psum{font-size:12px}
+  .gj-dt{width:40px}
+}
 </style>
 </head>
 <body>
@@ -1070,16 +1156,17 @@ body{word-break:keep-all;overflow-wrap:break-word}
   <button class="nb" onclick="go('bud')" id="nb-bud">🎯 예산</button>
   <button class="nb" onclick="go('ast')" id="nb-ast">🏦 자산</button>
   <button class="nb" onclick="go('stk')" id="nb-stk">📈 주식</button>
+  <button class="nb" onclick="go('gj')" id="nb-gj">💐 경조사</button>
   <!-- 다른 내 웹앱으로 가는 링크(새 창). 포털: 내 웹앱 모음 · 보험관리: insurance-manager -->
   <a class="nl nl-first" id="nl-portal" href="https://s2ongrae.github.io/" target="_blank" rel="noopener" title="포털(내 웹앱 모음)">🏠<span class="nl-t"> 포털</span></a>
   <a class="nl" id="nl-ins" href="https://s2ongrae.github.io/insurance-manager/" target="_blank" rel="noopener" title="보험관리 툴">🛡️<span class="nl-t"> 보험관리</span></a>
 </nav>
 <div class="sbar">
   <div class="si"><div class="sync-dot" id="sync-dot"></div><span id="sync-status">연결 중...</span></div>
-  <button class="btn bg2 bsm" onclick="shiftYM(-1)" title="이전달" style="padding:3px 9px;margin-left:8px;font-weight:900">‹</button>
-  <select id="gY" onchange="onYMPart()" style="background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:3px 6px;border-radius:var(--rs);font-size:12px;cursor:pointer;font-family:inherit;margin-left:4px"></select>
-  <select id="gM" onchange="onYMPart()" style="background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:3px 6px;border-radius:var(--rs);font-size:12px;cursor:pointer;font-family:inherit;margin-left:4px"></select>
-  <button class="btn bg2 bsm" onclick="shiftYM(1)" title="다음달" style="padding:3px 9px;margin-left:4px;font-weight:900">›</button>
+  <button class="btn bg2 bsm ymc" onclick="shiftYM(-1)" title="이전달" style="padding:3px 9px;margin-left:8px;font-weight:900">‹</button>
+  <select id="gY" class="ymc" onchange="onYMPart()" style="background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:3px 6px;border-radius:var(--rs);font-size:12px;cursor:pointer;font-family:inherit;margin-left:4px"></select>
+  <select id="gM" class="ymc" onchange="onYMPart()" style="background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:3px 6px;border-radius:var(--rs);font-size:12px;cursor:pointer;font-family:inherit;margin-left:4px"></select>
+  <button class="btn bg2 bsm ymc" onclick="shiftYM(1)" title="다음달" style="padding:3px 9px;margin-left:4px;font-weight:900">›</button>
   <input type="hidden" id="gYM" value="">
   <script>
   (function(){
@@ -1302,6 +1389,17 @@ body{word-break:keep-all;overflow-wrap:break-word}
   </div>
 </div>
 
+<div class="pg" id="pg-gj">
+  <div class="gj-subtabs">
+    <button class="nb gj-subtab on" onclick="switchGjView('person')" id="gj-view-person">👤 인물별</button>
+    <button class="nb gj-subtab" onclick="switchGjView('year')" id="gj-view-year">🗓 연도별</button>
+    <button class="nb gj-subtab" onclick="openGjCsv()" style="margin-left:auto">📥 CSV 가져오기</button>
+  </div>
+  <div id="d-gj-kpi"></div>
+  <div id="d-gj-filters"></div>
+  <div id="d-gj-list"></div>
+  <button class="gj-fab" onclick="openGjNew()" aria-label="경조사 기록 추가" title="경조사 기록 추가">＋</button>
+</div>
 <div class="pg" id="pg-stk">
   <div class="sbar2" style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd);padding-bottom:0">
     <button class="nb stk-subtab on" onclick="switchStkSub('overview')" id="stk-sub-overview">📊 개요</button>
@@ -1350,6 +1448,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
       <input type="checkbox" id="em-mkfixed" style="cursor:pointer;accent-color:var(--bl);width:15px;height:15px">
       <label for="em-mkfixed" style="font-size:12px;cursor:pointer;margin:0">🔁 이 거래를 고정지출로 등록 (매달 반복되는 항목이면 체크하세요 · 같은 메모의 고정거래가 이미 있으면 중복 등록 안 돼요)</label>
     </div>
+    <div id="em-gj-row" style="display:none;background:var(--sf2);border-radius:var(--rs);padding:8px 10px;align-items:center;gap:8px;margin-bottom:8px">
+      <span id="em-gj-txt" style="font-size:12px;color:var(--mu2);flex:1 1 auto;min-width:0;line-height:1.4"></span>
+      <button class="btn bg2 bsm" onclick="gjFromTxEdit()" style="flex:0 0 auto">💐 노트로</button>
+    </div>
     <div class="fx g8 mt12">
       <button class="btn bp" onclick="saveEdit()">💾 수정 저장</button>
       <button class="btn bg2" onclick="copyFromEdit()" title="같은 분류·메모·결제수단으로 오늘 날짜 새 거래를 입력">📄 복사해서 새로 입력</button>
@@ -1393,6 +1495,86 @@ body{word-break:keep-all;overflow-wrap:break-word}
   </div>
 </div>
 
-<script src="app.js"></script>
+<!-- 💐 경조사 노트 입력/수정 -->
+<div class="mdbg" id="gj-md">
+  <div class="md">
+    <div class="mdh"><h3 id="gj-md-title">💐 경조사 기록</h3><button class="mdc" onclick="closeMd('gj-md')">✕</button></div>
+    <div class="gj-dirtog">
+      <button type="button" class="gj-dirbtn on" id="gj-dir-out" onclick="setGjDir('out')">📤 보냄(지출)</button>
+      <button type="button" class="gj-dirbtn" id="gj-dir-in" onclick="setGjDir('in')">📥 받음(수입)</button>
+    </div>
+    <div class="fg c2">
+      <div><label>날짜</label><input type="date" id="gj-date"></div>
+      <div><label>금액(원)</label><input type="number" id="gj-amt" min="0" inputmode="numeric" placeholder="0"></div>
+    </div>
+    <div class="gj-chips" style="margin:-2px 0 10px">
+      <button type="button" class="gj-chip" onclick="gjQuickAmt(50000)">+5만</button>
+      <button type="button" class="gj-chip" onclick="gjQuickAmt(100000)">+10만</button>
+      <button type="button" class="gj-chip" onclick="gjQuickAmt(200000)">+20만</button>
+      <button type="button" class="gj-chip" onclick="gjQuickAmt(300000)">+30만</button>
+      <button type="button" class="gj-chip" onclick="document.getElementById('gj-amt').value=''">지우기</button>
+    </div>
+    <div class="fg c2">
+      <div><label>인물</label><input type="text" id="gj-person" list="gj-persons" autocomplete="off" placeholder="이름"></div>
+      <div><label>관계</label><select id="gj-rel"><option>가족</option><option>직장</option><option>친구</option><option selected>지인</option><option>기타</option></select></div>
+    </div>
+    <datalist id="gj-persons"></datalist>
+    <div class="fg mb8"><label>행사</label>
+      <div class="gj-chips" id="gj-kinds" data-kind="결혼">
+        <button type="button" class="gj-chip on" data-k="결혼" onclick="gjSetKind('결혼')">💒 결혼</button>
+        <button type="button" class="gj-chip" data-k="장례" onclick="gjSetKind('장례')">🕯️ 장례</button>
+        <button type="button" class="gj-chip" data-k="돌" onclick="gjSetKind('돌')">🎂 돌</button>
+        <button type="button" class="gj-chip" data-k="개업" onclick="gjSetKind('개업')">🎊 개업</button>
+        <button type="button" class="gj-chip" data-k="병문안" onclick="gjSetKind('병문안')">🌷 병문안</button>
+        <button type="button" class="gj-chip" data-k="기타" onclick="gjSetKind('기타')">💐 기타</button>
+      </div>
+    </div>
+    <div class="fg c2">
+      <div><label>장소</label><input type="text" id="gj-place" autocomplete="off" placeholder="예식장·장례식장"></div>
+      <div><label>화환/물품</label><input type="text" id="gj-gift" autocomplete="off" placeholder="화환·조화·현금"></div>
+    </div>
+    <div class="fg mb8"><label>메모</label><input type="text" id="gj-memo" autocomplete="off" placeholder="남길 메모"></div>
+    <label class="gj-chk"><input type="checkbox" id="gj-reply"> 답례·회수 완료</label>
+    <div class="sec-divider" style="margin:14px 0 8px">🔗 가계부 연결</div>
+    <div class="gj-linkopts">
+      <label><input type="radio" name="gj-linkmode" value="record_only" checked onchange="onGjLinkMode()"> 노트에만 기록 <span style="color:var(--mu);font-size:12px">— 가계부 합계에 더하지 않음</span></label>
+      <label><input type="radio" name="gj-linkmode" value="linked" onchange="onGjLinkMode()"> 기존 가계부 기록과 연결 <span style="color:var(--mu);font-size:12px">— 중복 입력 방지</span></label>
+      <label><input type="radio" name="gj-linkmode" value="auto_created" onchange="onGjLinkMode()"> 가계부 기록 자동 만들기</label>
+    </div>
+    <div id="gj-link-pick" style="display:none;margin-top:8px">
+      <select id="gj-txsel" class="gj-txsel"></select>
+      <div id="gj-txsel-hint" style="font-size:12px;color:var(--mu);margin-top:4px"></div>
+    </div>
+    <div id="gj-link-note" class="al inf" style="display:none;font-size:12px;line-height:1.5;margin-top:8px"></div>
+    <div class="fx g8 mt12">
+      <button class="btn bp" onclick="saveGj()">💾 저장</button>
+      <button class="btn bg2" id="gj-sync-btn" style="display:none" onclick="gjPushToTx()" title="노트의 금액·날짜를 연결된 가계부 기록에도 반영">↔ 가계부에도 반영</button>
+      <button class="btn brd" id="gj-delbtn" style="display:none" onclick="deleteGj()">🗑️ 삭제</button>
+      <button class="btn bg2" onclick="closeMd('gj-md')">취소</button>
+    </div>
+    <div id="gj-md-res" style="font-size:12px;margin-top:6px"></div>
+  </div>
+</div>
+
+<!-- 💐 경조사 CSV/엑셀 일괄 가져오기 -->
+<div class="mdbg" id="gj-csv-md">
+  <div class="md">
+    <div class="mdh"><h3>📥 경조사 기록 일괄 가져오기</h3><button class="mdc" onclick="closeMd('gj-csv-md')">✕</button></div>
+    <div class="al inf" style="font-size:12px;line-height:1.5">엑셀에서 <b>머리글 줄까지</b> 복사해 붙여넣거나 CSV 파일을 고르세요. 칸 이름: 일자·성명·구분·행사·금액·관계·메모 (+장소·화환). 없으면 순서대로 읽습니다.</div>
+    <div class="fx g8 mb8" style="flex-wrap:wrap">
+      <input type="file" id="gj-csv-file" accept=".csv,.txt,text/csv" onchange="gjCsvFile(event)" style="font-size:12px;flex:1 1 160px;min-width:0;color:var(--mu2)">
+      <button class="btn bg2 bsm" onclick="previewGjCsv()">👀 미리보기</button>
+    </div>
+    <textarea id="gj-csv-text" rows="6" placeholder="예)&#10;일자,성명,구분,행사,금액,관계,메모&#10;2026-11-02,김테스트,보냄,결혼,100000,직장,대전 웨딩홀" style="width:100%;background:var(--sf2);border:1px solid var(--bd2);color:var(--tx);padding:8px 10px;border-radius:var(--rs);font-size:12px;font-family:inherit;outline:none;box-sizing:border-box;resize:vertical"></textarea>
+    <div id="gj-csv-prev"></div>
+    <label class="gj-chk" style="margin-top:8px"><input type="checkbox" id="gj-csv-skip" checked> 이미 있는 기록과 같은 내용(날짜·이름·금액)은 건너뛰기</label>
+    <div class="fx g8 mt12">
+      <button class="btn bp" onclick="importGjCsv()">💾 가져오기</button>
+      <button class="btn bg2" onclick="closeMd('gj-csv-md')">취소</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>
