@@ -1084,7 +1084,7 @@ test('월 이동(onYM)이 경조사 화면을 다시 그리지 않는다(전역 
 
 test('편집 창의 액션 함수가 모두 정의돼 있다', function () {
   const names = ['setGjDir', 'gjSetKind', 'gjQuickAmt', 'onGjLinkMode', 'saveGj', 'deleteGj', 'gjPushToTx',
-    'openGjNew', 'openGjEdit', 'switchGjView', 'setGjFilter', 'setGjSort', 'gjSortNow', 'gjDateListHtml',
+    'openGjNew', 'openGjEdit', 'switchGjView', 'setGjFilter', 'setGjSort', 'gjDateListHtml',
     'gjMDD', 'gjKindCounts', 'openGjCsv', 'previewGjCsv', 'importGjCsv',
     'gjCsvFile', 'gjFromTxEdit', 'gjJumpTx', 'gjFixMismatch', 'gjFixMissing', 'syncYmBar', 'renderGj'];
   names.forEach(function (n) { eq(typeof sb[n], 'function', '없는 함수: ' + n); });

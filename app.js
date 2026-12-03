@@ -10223,7 +10223,6 @@ function gjUiSet(k,v){
 function setGjFilter(k,v){gjUiSet(k,v);renderGj();}
 function switchGjView(v){gjUiSet('view',(v==='year'||v==='date')?v:'person');renderGj();}
 // 정렬: 최신순(desc, 기본) / 오래된순(asc) — 인물별·연도별·날짜별 보기에 모두 적용
-function gjSortNow(){return gjUi().sort;}
 function setGjSort(v){gjUiSet('sort',v==='asc'?'asc':'desc');renderGj();}
 function onGjQ(v){gjUiSet('q',v);renderGjList(gjUi());}
 function onGjPersonToggle(el){
