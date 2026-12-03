@@ -12,8 +12,8 @@
      ③ 노트 CRUD 와 txId 연결 상태(정상/금액·날짜 다름/거래 삭제됨)
      ④ 이중 집계 방지: 같은 거래에 연결된 노트는 합계에서 한 번만, 노트는 가계부 합계에 안 더함
      ⑤ 거래 자동 생성(경조선물>경조사 / 수입>기타수입)
-     ⑥ CSV 일괄 가져오기(머리글 매핑·따옴표·오류·중복)
-     ⑦ 화면 렌더 스모크(예외 없이 그려지고 KPI·인물·경고가 나오는지)
+     ⑥ CSV 일괄 가져오기(머리글 매핑·따옴표·오류·중복)·화면 렌더 스모크
+     ⑦ 전체 보기(날짜별)·정렬·인물 요약 배지·새 기록 기본 연동(auto_created)
      ⑧ 정적 점검(index.html 탭·모달·app.js 버전, sw.js 버전)
    ───────────────────────────────────────────────────────────────────────── */
 'use strict';
@@ -805,7 +805,206 @@ test('렌더 결과 HTML 에 위험한 꺾쇠가 그대로 들어가지 않는�
 });
 
 /* ══════════════════════════════════════════════════════════════════════ */
-section('⑦ 정적 점검 (index.html · sw.js · app.js 배선)');
+section('⑦ 전체 보기(날짜별) · 정렬 · 요약 배지 · 기본 연동');
+
+test('화면 상태 기본값은 인물별 · 최신순', function () {
+  resetEnv();
+  const ui = sb.gjUi();
+  eq(ui.view, 'person');
+  eq(ui.sort, 'desc');
+});
+
+test('날짜별 보기·오래된순 전환이 이 기기에 저장된다', function () {
+  resetEnv();
+  sb.switchGjView('date');
+  sb.setGjSort('asc');
+  eq(sb.gjUi().view, 'date');
+  eq(sb.gjUi().sort, 'asc');
+  sb.switchGjView('person');
+  sb.setGjSort('desc');
+});
+
+test('모르는 보기 이름은 인물별로 되돌린다', function () {
+  resetEnv();
+  sb.switchGjView('nope');
+  eq(sb.gjUi().view, 'person');
+});
+
+test('gjFiltered 는 정렬 방향을 따른다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', date: '2026-01-01' }),
+    makeNote({ id: 'b', date: '2026-05-05' }),
+    makeNote({ id: 'c', date: '2025-03-03' })
+  ] });
+  sb.setGjSort('asc');
+  deep(sb.gjFiltered().map(function (g) { return g.id; }), ['c', 'a', 'b']);
+  sb.setGjSort('desc');
+  deep(sb.gjFiltered().map(function (g) { return g.id; }), ['b', 'a', 'c']);
+});
+
+test('날짜별 보기는 접힌 카드 없이 모든 기록을 날짜순으로 그린다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', person: '김테스트', date: '2026-11-02', amount: 100000 }),
+    makeNote({ id: 'b', person: '박테스트', date: '2026-09-10', dir: 'in', amount: 50000 }),
+    makeNote({ id: 'c', person: '김테스트', date: '2025-12-24', amount: 20000 })
+  ] });
+  sb.switchGjView('date');
+  sb.setGjSort('desc');
+  let r = renderInto();
+  dump('date-view', r.list);
+  ok(r.list.indexOf('gj-person') < 0, '인물 접기 카드가 남았다');
+  ok(r.list.indexOf('gj-year') < 0, '연도 접기 카드가 남았다');
+  ok(r.list.indexOf('gj-month') > 0, '월 머리말이 없다');
+  const d11 = r.list.indexOf('2026년 11월'), d09 = r.list.indexOf('2026년 9월'), d25 = r.list.indexOf('2025년 12월');
+  ok(d11 > 0 && d09 > d11 && d25 > d09, '최신순 월 순서가 아니다');
+  ok(r.list.indexOf('김테스트') < r.list.indexOf('박테스트'), '기록이 최신순이 아니다');
+  sb.setGjSort('asc');
+  r = renderInto();
+  const a25 = r.list.indexOf('2025년 12월'), a09 = r.list.indexOf('2026년 9월'), a11 = r.list.indexOf('2026년 11월');
+  ok(a25 > 0 && a09 > a25 && a11 > a09, '오래된순 월 순서가 아니다');
+  sb.switchGjView('person');
+  sb.setGjSort('desc');
+});
+
+test('날짜별 탭을 고르면 탭 표시가 바뀌고 다른 탭 표시가 꺼진다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [makeNote({ id: 'a' })] });
+  sb.switchGjView('date');
+  ok(sb.__getEl('gj-view-date').classList.contains('on'), '날짜별 탭이 켜지지 않았다');
+  ok(!sb.__getEl('gj-view-person').classList.contains('on'), '인물별 탭이 남아 있다');
+  sb.switchGjView('person');
+});
+
+test('인물 카드 요약 줄에 건수·최근 날짜·행사 유형·보냄/받음이 보인다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', person: '김테스트', date: '2026-11-02', kind: '결혼', dir: 'out', amount: 100000 }),
+    makeNote({ id: 'b', person: '김테스트', date: '2026-06-01', kind: '장례', dir: 'out', amount: 50000 }),
+    makeNote({ id: 'c', person: '김테스트', date: '2026-03-03', kind: '결혼', dir: 'in', amount: 30000, reply: true })
+  ] });
+  sb.switchGjView('person');
+  sb.setGjSort('desc');
+  const r = renderInto();
+  const s0 = r.list.indexOf('<summary>'), s1 = r.list.indexOf('</summary>');
+  ok(s0 >= 0 && s1 > s0, '요약 줄을 찾지 못했다');
+  const sum = r.list.slice(s0, s1);
+  includes(sum, '3건', '요약에 건수가 없다');
+  includes(sum, '최근 11.02', '요약에 최근 날짜가 없다');
+  includes(sum, 'gj-pk', '요약에 행사 유형 배지가 없다');
+  includes(sum, '💒', '결혼 배지가 없다');
+  includes(sum, '🕯️', '장례 배지가 없다');
+  includes(sum, '📤 보냄', '요약에 최근 보냄/받음 표시가 없다');
+  includes(sum, '보냄 150,000원', '요약에 보냄 합계가 없다');
+  includes(sum, '받음 30,000원', '요약에 받음 합계가 없다');
+});
+
+test('요약의 최근 보냄/받음은 실제 가장 최근 기록을 따른다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', person: '박테스트', date: '2026-05-05', dir: 'out' }),
+    makeNote({ id: 'b', person: '박테스트', date: '2026-08-08', dir: 'in', reply: true })
+  ] });
+  const r = renderInto();
+  includes(r.list, '📥 받음', '최근이 받음인데 표시가 없다');
+});
+
+test('오래된순으로 바꿔도 요약의 최근 날짜·방향은 가장 늦은 기록을 가리킨다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', person: '박테스트', date: '2026-05-05', dir: 'out', amount: 10000 }),
+    makeNote({ id: 'b', person: '박테스트', date: '2026-08-08', dir: 'in', amount: 20000, reply: true })
+  ] });
+  sb.setGjSort('asc');
+  const r = renderInto();
+  const sum = r.list.slice(r.list.indexOf('<summary>'), r.list.indexOf('</summary>'));
+  includes(sum, '최근 8.08', '오래된순에서 가장 이른 날짜를 보여 준다');
+  includes(sum, '📥 받음', '오래된순에서 최근 방향이 틀렸다');
+  sb.setGjSort('desc');
+});
+
+test('인물별 보기도 정렬 방향에 따라 순서가 바뀐다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [
+    makeNote({ id: 'a', person: '김테스트', date: '2026-11-02' }),
+    makeNote({ id: 'b', person: '박테스트', date: '2026-01-05' })
+  ] });
+  sb.setGjSort('desc');
+  let r = renderInto();
+  ok(r.list.indexOf('김테스트') < r.list.indexOf('박테스트'), '최신순 인물 순서가 아니다');
+  sb.setGjSort('asc');
+  r = renderInto();
+  ok(r.list.indexOf('박테스트') < r.list.indexOf('김테스트'), '오래된순 인물 순서가 아니다');
+  sb.setGjSort('desc');
+});
+
+test('새 기록 추가 창은 "가계부에도 자동 추가"가 기본 선택이다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [] });
+  sb.openGjNew();
+  eq(sb.gjLinkModeNow(), 'auto_created');
+  const on = sb.__radios.filter(function (x) { return x.checked; });
+  eq(on.length, 1, '체크된 라디오가 하나가 아니다');
+  eq(on[0].value, 'auto_created');
+});
+
+test('기본값 그대로 저장하면 노트와 가계부 기록이 함께 생긴다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [] });
+  sb.openGjNew();
+  sb.__getEl('gj-date').value = '2026-11-05';
+  sb.__getEl('gj-amt').value = '100000';
+  sb.__getEl('gj-person').value = '이테스트';
+  sb.__getEl('gj-rel').value = '친구';
+  sb.__getEl('gj-place').value = '';
+  sb.__getEl('gj-gift').value = '';
+  sb.__getEl('gj-memo').value = '';
+  sb.__getEl('gj-reply').checked = false;
+  sb.__getEl('gj-md').setAttribute('data-dir', 'out');
+  sb.__getEl('gj-kinds').setAttribute('data-kind', '결혼');
+  sb.saveGj();
+  const db = getDB();
+  eq(db.txs.length, 1, '가계부 기록이 생기지 않았다');
+  eq(db.gj.length, 1);
+  eq(db.gj[0].syncMode, 'auto_created');
+  eq(db.gj[0].txId, db.txs[0].id);
+  eq(sb.gjLinkState(db.gj[0]).state, 'ok');
+});
+
+test('체크를 풀면(노트에만 기록) 예전처럼 거래를 만들지 않는다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [] });
+  sb.openGjNew();
+  setRadios('record_only');
+  sb.__getEl('gj-date').value = '2026-11-05';
+  sb.__getEl('gj-amt').value = '100000';
+  sb.__getEl('gj-person').value = '이테스트';
+  sb.__getEl('gj-md').setAttribute('data-dir', 'out');
+  sb.__getEl('gj-kinds').setAttribute('data-kind', '결혼');
+  sb.saveGj();
+  eq(getDB().txs.length, 0);
+  eq(getDB().gj[0].syncMode, 'record_only');
+});
+
+test('수정 창은 그 기록의 연동 모드를 그대로 연다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [makeNote({ id: 'a', syncMode: 'record_only', txId: '' })] });
+  sb.openGjEdit('a');
+  eq(sb.gjLinkModeNow(), 'record_only');
+});
+
+test('CSV 일괄 가져오기 기본값은 그대로 기록 전용(record_only)이다', function () {
+  resetEnv();
+  setDB({ txs: [], gj: [] });
+  const r = sb.gjCsvMap('일자,성명,금액\n2026-11-02,김테스트,100000');
+  eq(r.ok.length, 1);
+  eq(r.ok[0].rec.syncMode, 'record_only');
+  eq(r.ok[0].rec.txId, '');
+});
+
+/* ══════════════════════════════════════════════════════════════════════ */
+section('⑧ 정적 점검 (index.html · sw.js · app.js 배선)');
 
 const html = fs.readFileSync(INDEX, 'utf8');
 const appSrc = fs.readFileSync(APP, 'utf8');
@@ -840,7 +1039,21 @@ test('app.js 에 버전 쿼리가 붙어 있다(배포 직후 구 JS 섞임 방�
 });
 
 test('sw.js VERSION 이 올라갔다', function () {
-  ok(/const VERSION = 'v1-2026-12-03-gj';/.test(swSrc), 'VERSION 이 안 올라갔다');
+  ok(/const VERSION = 'v1-2026-12-03-gj2';/.test(swSrc), 'VERSION 이 안 올라갔다');
+});
+
+test('index.html 에 날짜별 탭과 정렬 버튼이 있다', function () {
+  includes(html, 'id="gj-view-date"');
+  includes(html, "switchGjView('date')");
+  includes(html, 'id="gj-sort-desc"');
+  includes(html, 'id="gj-sort-asc"');
+  includes(html, "setGjSort('asc')");
+});
+
+test('입력 창의 기본 연동은 자동 추가이고, CSV 기본은 기록 전용이다', function () {
+  ok(/value="auto_created" checked/.test(html), '자동 추가가 기본 체크가 아니다');
+  ok(!/value="record_only" checked/.test(html), '노트 전용이 아직 기본 체크다');
+  includes(appSrc, "syncMode:'record_only',", 'CSV 매핑 기본값이 바뀌었다');
 });
 
 test('goInner 가 gj 화면을 그리고, 전역 월 바를 숨긴다', function () {
@@ -871,7 +1084,8 @@ test('월 이동(onYM)이 경조사 화면을 다시 그리지 않는다(전역 
 
 test('편집 창의 액션 함수가 모두 정의돼 있다', function () {
   const names = ['setGjDir', 'gjSetKind', 'gjQuickAmt', 'onGjLinkMode', 'saveGj', 'deleteGj', 'gjPushToTx',
-    'openGjNew', 'openGjEdit', 'switchGjView', 'setGjFilter', 'openGjCsv', 'previewGjCsv', 'importGjCsv',
+    'openGjNew', 'openGjEdit', 'switchGjView', 'setGjFilter', 'setGjSort', 'gjSortNow', 'gjDateListHtml',
+    'gjMDD', 'gjKindCounts', 'openGjCsv', 'previewGjCsv', 'importGjCsv',
     'gjCsvFile', 'gjFromTxEdit', 'gjJumpTx', 'gjFixMismatch', 'gjFixMissing', 'syncYmBar', 'renderGj'];
   names.forEach(function (n) { eq(typeof sb[n], 'function', '없는 함수: ' + n); });
 });
