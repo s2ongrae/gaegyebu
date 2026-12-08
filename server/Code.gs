@@ -182,7 +182,7 @@ function handleSave_(body) {
   }
 }
 
-const WIPE_LISTS = ['ai', 'bt', 'gj', 'goals', 'installments'];
+const WIPE_LISTS = ['ai', 'bt', 'gj', 'pb', 'goals', 'installments'];
 const WIPE_CORE = ['ai', 'bt', 'gj']; // 하나만 비거나 크게 줄어도 멈추는 목록: 자산 항목·예산 항목·경조사 기록(2026-12-04 gj 추가)
 const WIPE_SHRINK_MIN = 6;      // 이만큼 이상 있던 목록·달 수가
 const WIPE_SHRINK_RATIO = 0.5;  // 절반보다 적게 남으면 멈춤

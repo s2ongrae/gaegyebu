@@ -427,6 +427,7 @@ function sanitizeDB(db){
     if(typeof t.amount!=='number'||!isFinite(t.amount)){var nn=Number(t.amount);t.amount=isFinite(nn)?nn:0;}
   });
   db.gj=Array.isArray(db.gj)?db.gj.filter(isPlainObj).map(gjSanitizeRecord):[];
+  db.pb=Array.isArray(db.pb)?db.pb.filter(isPlainObj).map(pbSanitizeRecord):[];   // 📔 플래너북 수지(2026-12-08)
   if(!isPlainObj(db.assets))db.assets={};
   if(!isPlainObj(db.budgets))db.budgets={};
   return db;
@@ -1792,6 +1793,7 @@ var SYNC_BAD={'__proto__':1,'constructor':1,'prototype':1};
 var SYNC_COLS=[
   {k:'txs',t:'arr',ordered:false,key:function(x){return x&&x.id;}},
   {k:'gj',t:'arr',ordered:true,key:function(x){return x&&x.id;}},   // 💐 경조사 노트(2026-12-03)
+  {k:'pb',t:'arr',ordered:true,key:function(x){return x&&x.id;}},   // 📔 플래너북 수지(2026-12-08)
   {k:'bt',t:'arr',ordered:true,key:function(x){return x.mid+'|'+x.sub;}},
   {k:'ai',t:'arr',ordered:true,key:function(x){return x.n;}},
   {k:'goals',t:'arr',ordered:true,key:function(x){return x.label;}},
@@ -1970,6 +1972,7 @@ function applyMergedPayload(m){
     var db=loadDB();
     if(Array.isArray(m.txs))db.txs=m.txs;
     if(Array.isArray(m.gj))db.gj=m.gj;
+    if(Array.isArray(m.pb))db.pb=m.pb;
     if(isPlainObj(m.assets))db.assets=m.assets;
     if(isPlainObj(m.budgets))db.budgets=m.budgets;
     localStorage.setItem(DB_KEY,JSON.stringify(db));
@@ -2171,7 +2174,7 @@ window.addEventListener('error',function(ev){
   if(Date.now()-_errToastAt>15000&&typeof showToast==='function'){_errToastAt=Date.now();showToast('⚠️ 예상치 못한 오류가 났어요. 화면이 이상하면 새로고침해 주세요(데이터는 안전해요).');}
 });
 window.addEventListener('unhandledrejection',function(ev){console.error('[가계부] 처리되지 않은 Promise 오류',ev.reason);});
-function goInner(p){document.querySelectorAll('.pg').forEach(function(e){e.classList.remove('on');});document.querySelectorAll('.nb').forEach(function(e){e.classList.remove('on');});document.getElementById('pg-'+p).classList.add('on');document.getElementById('nb-'+p).classList.add('on');scrollNavToTab(p);curPage=p;syncYmBar(p);if(p==='dash')renderDash();else if(p==='mon')renderCal();else if(p==='inp'){renderInpDash();renderHis();buildFixed();renderInsList();setTimeout(initTxAc,50);}else if(p==='bud')renderBud();else if(p==='ast')renderAst();else if(p==='stk')renderStock();else if(p==='gj')renderGj();}
+function goInner(p){document.querySelectorAll('.pg').forEach(function(e){e.classList.remove('on');});document.querySelectorAll('.nb').forEach(function(e){e.classList.remove('on');});document.getElementById('pg-'+p).classList.add('on');document.getElementById('nb-'+p).classList.add('on');scrollNavToTab(p);curPage=p;syncYmBar(p);if(p==='dash')renderDash();else if(p==='mon')renderCal();else if(p==='inp'){renderInpDash();renderHis();buildFixed();renderInsList();setTimeout(initTxAc,50);}else if(p==='bud')renderBud();else if(p==='ast')renderAst();else if(p==='stk')renderStock();else if(p==='gj')renderGj();else if(p==='pb')renderPb();}
 function shiftYM(delta){
   var ySel=document.getElementById('gY'),mSel=document.getElementById('gM');
   if(!ySel||!mSel)return;
@@ -10306,7 +10309,7 @@ function gjCreateTx(g){
 // 전역 연/월 바로 경조사 노트는 자기 필터를 쓰므로 월 컨트롤(‹ gY gM ›)을 숨긴다(index.html 의 .ymc).
 function syncYmBar(p){
   var els=document.querySelectorAll('.ymc');
-  for(var i=0;i<els.length;i++){els[i].style.display=(p==='gj')?'none':'';}
+  for(var i=0;i<els.length;i++){els[i].style.display=(p==='gj'||p==='pb')?'none':'';}
 }
 function renderGj(){
   if(!document.getElementById('pg-gj'))return;
@@ -10972,3 +10975,461 @@ function gjCsvFile(ev){
   try{ev.target.value='';}catch(e){}
 }
 
+
+/* ══════════════════════════════════════════════════════════════════════════
+   📔 플래너북 수지 (pb) — 2026-12-08
+   ─ 플래너북(SaaS 사업)에 나간 돈과 들어온 돈만 따로 모으는 사업장부.
+   ─ 저장: db.pb 배열(3-way 병합 대상 — SYNC_COLS 에 'pb' 로 등록해야 기기 간에 합쳐진다)
+   ─ 가계부(txs)와 섞지 않는다. 이 화면의 금액은 전체·월별·예산·자산 합계에 더하지 않는다
+     (경조사 노트와 같은 원칙 — 이중 집계를 막고 생활비 통계를 흔들지 않는다).
+   ─ 금액은 원 단위 정수, 날짜는 YYYY-MM-DD. 월 단위 필터는 화면 안 칩으로 한다.
+   ══════════════════════════════════════════════════════════════════════════ */
+var PB_OUT_CATS=['서버/GCP','도메인','AI/구독','마케팅/홍보','외주','기타'];
+var PB_IN_CATS=['월구독','B2B/팀','기타'];
+var PB_CAT_ICON={'서버/GCP':'🖥️','도메인':'🌐','AI/구독':'🤖','마케팅/홍보':'📣','외주':'🧑‍💻','월구독':'🔁','B2B/팀':'🏢','기타':'📦'};
+var PB_UI_KEY='gaegyebu_pb_ui';
+var pbEditId=null;
+
+function pbEsc(s){return escCatHtml(s==null?'':String(s));}
+function pbCats(dir){return dir==='in'?PB_IN_CATS:PB_OUT_CATS;}
+function pbCatIcon(c){return PB_CAT_ICON[c]||'📦';}
+function pbNewId(){return 'pb'+mkId();}
+// 한 건의 모양 보정. 값이 이상해도 지우지 않고 기본값으로 맞춘다(데이터는 사용자 것).
+function pbSanitizeRecord(r){
+  if(!isPlainObj(r))r={};
+  var o={};
+  o.id=(typeof r.id==='string'&&r.id)?r.id:String(r.id==null?'':r.id);
+  o.date=(typeof r.date==='string')?r.date.slice(0,10):'';
+  o.dir=(r.dir==='in')?'in':'out';
+  var cats=pbCats(o.dir)||[];
+  o.cat=(cats.indexOf(r.cat)>=0)?r.cat:'기타';
+  o.title=(typeof r.title==='string')?r.title:(r.title==null||typeof r.title==='object'?'':String(r.title));
+  var amt=Number(r.amount);
+  o.amount=isFinite(amt)?Math.max(0,Math.round(amt)):0;
+  o.pay=(o.dir==='in')?'':((typeof r.pay==='string')?r.pay:(r.pay==null||typeof r.pay==='object'?'':String(r.pay)));
+  o.memo=(typeof r.memo==='string')?r.memo:(r.memo==null||typeof r.memo==='object'?'':String(r.memo));
+  o.created_at=(typeof r.created_at==='string')?r.created_at:'';
+  o.updated_at=(typeof r.updated_at==='string')?r.updated_at:'';
+  return o;
+}
+function pbRecords(){
+  var db=loadDBRO();
+  return Array.isArray(db.pb)?db.pb:[];
+}
+function pbFind(id){
+  var a=pbRecords();
+  for(var i=0;i<a.length;i++){if(a[i]&&a[i].id===id)return a[i];}
+  return null;
+}
+// 저장(있으면 고치고, 없으면 새로). 반환값은 저장된 레코드.
+function pbUpsert(rec){
+  var db=loadDB();
+  if(!Array.isArray(db.pb))db.pb=[];
+  var r=pbSanitizeRecord(rec);
+  var now=new Date().toISOString();
+  if(!r.id)r.id=pbNewId();
+  var idx=-1;
+  for(var i=0;i<db.pb.length;i++){if(db.pb[i]&&db.pb[i].id===r.id){idx=i;break;}}
+  r.updated_at=now;
+  if(idx>=0){
+    if(!r.created_at)r.created_at=db.pb[idx].created_at||now;
+    db.pb[idx]=r;
+  }else{
+    if(!r.created_at)r.created_at=now;
+    db.pb.push(r);
+  }
+  saveDB(db);
+  return r;
+}
+function pbDeleteRec(id){
+  var db=loadDB();
+  db.pb=(db.pb||[]).filter(function(r){return r&&r.id!==id;});
+  saveDB(db);
+}
+// 합계: 기간(월) 필터는 부르는 쪽에서 목록을 잘라 넘긴다.
+function pbTotals(recs){
+  var list=recs||pbRecords();
+  var t={out:0,inn:0,net:0,count:0,outN:0,innN:0};
+  list.forEach(function(r){
+    if(!r)return;
+    var a=Number(r.amount)||0;
+    t.count++;
+    if(r.dir==='in'){t.inn+=a;t.innN++;}
+    else{t.out+=a;t.outN++;}
+  });
+  t.net=t.inn-t.out;
+  return t;
+}
+function pbMonthKey(d){var s=String(d||'');return /^\d{4}-\d{2}/.test(s)?s.slice(0,7):'';}
+function pbMonthLabel(ym){
+  var s=String(ym||'');
+  if(!/^\d{4}-\d{2}$/.test(s))return '날짜 없음';
+  return s.slice(0,4)+'년 '+Number(s.slice(5,7))+'월';
+}
+function pbMonthChipLabel(ym){
+  var s=String(ym||'');
+  if(!/^\d{4}-\d{2}$/.test(s))return '날짜 없음';
+  var cy=localToday().slice(0,4);
+  return (s.slice(0,4)===cy)?(Number(s.slice(5,7))+'월'):(s.slice(2,4)+'.'+Number(s.slice(5,7)));
+}
+// 월별 집계(최신 달 먼저). 달마다 건수·수입·지출·순수익.
+function pbMonthRows(recs){
+  var list=recs||pbRecords(),map={},order=[];
+  list.forEach(function(r){
+    if(!r)return;
+    var k=pbMonthKey(r.date);
+    if(!map[k]){map[k]={ym:k,out:0,inn:0,net:0,count:0,outN:0,innN:0};order.push(k);}
+    var m=map[k],a=Number(r.amount)||0;
+    m.count++;
+    if(r.dir==='in'){m.inn+=a;m.innN++;}else{m.out+=a;m.outN++;}
+    m.net=m.inn-m.out;
+  });
+  order.sort(function(a,b){return a<b?1:(a>b?-1:0);});
+  return order.map(function(k){return map[k];});
+}
+// 필터 칩에 쓸 달 목록(기록이 있는 달 + 이번 달, 최신 먼저)
+function pbMonths(recs){
+  var set={},out=[];
+  pbMonthRows(recs).forEach(function(m){if(m.ym&&!set[m.ym]){set[m.ym]=1;out.push(m.ym);}});
+  var cm=pbMonthKey(localToday());
+  if(cm&&!set[cm])out.push(cm);
+  out.sort(function(a,b){return a<b?1:(a>b?-1:0);});
+  return out;
+}
+// 카테고리 집계(금액 큰 순). dir 을 주면 그 방향만.
+function pbCatRows(recs,dir){
+  var list=recs||pbRecords(),map={},out=[];
+  list.forEach(function(r){
+    if(!r)return;
+    if(dir&&r.dir!==dir)return;
+    var c=r.cat||'기타';
+    if(!map[c]){map[c]={cat:c,amount:0,n:0};out.push(map[c]);}
+    map[c].amount+=Number(r.amount)||0;
+    map[c].n++;
+  });
+  out.sort(function(a,b){
+    if(b.amount!==a.amount)return b.amount-a.amount;
+    return a.cat<b.cat?-1:1;
+  });
+  return out;
+}
+// 화면 상태(필터)는 이 기기에만 남긴다(동기화 대상 아님)
+function pbUi(){
+  var u=readObjKey(PB_UI_KEY);
+  return{
+    dir:(u.dir==='in'||u.dir==='out')?u.dir:'',
+    month:(typeof u.month==='string')?u.month:'',
+    q:(typeof u.q==='string')?u.q:''
+  };
+}
+function pbUiSet(k,v){
+  var u=pbUi();u[k]=v;
+  try{localStorage.setItem(PB_UI_KEY,JSON.stringify(u));}catch(e){}
+}
+function setPbFilter(k,v){pbUiSet(k,typeof v==='string'?v:'');renderPb();}
+function onPbQ(v){pbUiSet('q',v);renderPbList(pbUi());}
+function pbFiltered(){
+  var ui=pbUi();
+  var kw=String(ui.q||'').trim().toLowerCase();
+  return pbRecords().filter(function(r){
+    if(!r)return false;
+    if(ui.dir&&r.dir!==ui.dir)return false;
+    if(ui.month&&pbMonthKey(r.date)!==ui.month)return false;
+    if(kw){
+      var hay=[r.title,r.cat,r.pay,r.memo,String(r.date||'').replace(/-/g,'.')].join(' ').toLowerCase();
+      if(hay.indexOf(kw)<0)return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    var da=a.date||'',db=b.date||'';
+    if(da!==db)return da<db?1:-1;
+    var ia=String(a.id||''),ib=String(b.id||'');
+    if(ia!==ib)return ia<ib?1:-1;
+    return 0;
+  });
+}
+
+/* ── 화면 ─────────────────────────────────────────────────────────────── */
+function renderPb(){
+  if(!document.getElementById('pg-pb'))return;
+  var ui=pbUi();
+  renderPbKpi(ui);
+  renderPbFilters(ui);
+  renderPbMonthly(ui);
+  renderPbCats(ui);
+  renderPbList(ui);
+}
+function renderPbKpi(ui){
+  var host=document.getElementById('d-pb-kpi');if(!host)return;
+  ui=ui||pbUi();
+  var all=pbTotals(pbRecords());
+  var scoped=ui.month?pbRecords().filter(function(r){return pbMonthKey(r.date)===ui.month;}):pbRecords();
+  var t=pbTotals(scoped);
+  var scope=ui.month?pbMonthLabel(ui.month):'전체 기간';
+  var h='<div class="pb-kpis">'
+    +'<div class="kpi"><div class="pb-k">순수익 · '+pbEsc(scope)+'</div><div class="pb-v '+(t.net>0?'pb-vp':t.net<0?'pb-vn':'')+'">'+(t.net>0?'+':'')+ff(t.net)+'</div>'
+      +'<div class="pb-s">수입 '+ff(t.inn)+' · 지출 '+ff(t.out)+'</div></div>'
+    +'<div class="kpi"><div class="pb-k">총수입</div><div class="pb-v pb-vp">'+ff(t.inn)+'</div>'
+      +'<div class="pb-s">'+t.innN+'건'+(t.inn&&!ui.month?' · 월평균 '+ff(t.inn/(pbMonthRows(scoped).length||1)):'')+'</div></div>'
+    +'<div class="kpi"><div class="pb-k">총지출</div><div class="pb-v">'+ff(t.out)+'</div>'
+      +'<div class="pb-s">'+t.outN+'건'+(t.out&&!ui.month?' · 월평균 '+ff(t.out/(pbMonthRows(scoped).length||1)):'')+'</div></div>'
+    +'<div class="kpi"><div class="pb-k">누적 순수익</div><div class="pb-v '+(all.net>0?'pb-vp':all.net<0?'pb-vn':'')+'">'+(all.net>0?'+':'')+ff(all.net)+'</div>'
+      +'<div class="pb-s">기록 '+all.count+'건 · 수입 '+ff(all.inn)+'</div></div>'
+  +'</div>';
+  h+='<div class="pb-note">📔 플래너북 사업장부예요. 여기 금액은 가계부 전체·예산·자산 합계에 더하지 않아요(이중 집계 방지).</div>';
+  host.innerHTML=h;
+}
+function pbChip(field,val,label){
+  var ui=pbUi();
+  var on=String(ui[field]||'')===String(val||'');
+  return '<button type="button" class="pb-chip'+(on?' on':'')+'" onclick="setPbFilter(\''+field+'\',\''+String(val).replace(/'/g,'')+'\')">'+pbEsc(label)+'</button>';
+}
+function renderPbFilters(ui){
+  var host=document.getElementById('d-pb-filters');if(!host)return;
+  ui=ui||pbUi();
+  var months=pbMonths(pbRecords());
+  // 고른 달의 기록을 모두 지웠을 때도 칩이 보이게(고른 달을 목록에 끼워 넣는다)
+  if(ui.month&&months.indexOf(ui.month)<0)months=[ui.month].concat(months);
+  var h='<div class="pb-searchrow"><input id="pb-q" class="search-input pb-q" type="search" placeholder="🔎 항목·메모·결제수단 검색" value="'+pbEsc(ui.q)+'"></div>'
+    +'<div class="pb-chiprows">'
+    +'<div class="pb-chiprow">'+pbChip('dir','','전체')+pbChip('dir','in','📥 수입')+pbChip('dir','out','📤 지출')+'</div>'
+    +'<div class="pb-chiprow">'+pbChip('month','','전체 기간')+months.map(function(m){return pbChip('month',m,pbMonthChipLabel(m));}).join('')+'</div>'
+    +'</div>';
+  host.innerHTML=h;
+  var q=document.getElementById('pb-q');
+  if(q){q.oninput=function(){onPbQ(this.value);};q.value=ui.q;}
+}
+function renderPbMonthly(ui){
+  var host=document.getElementById('d-pb-monthly');if(!host)return;
+  ui=ui||pbUi();
+  var rows=pbMonthRows(pbRecords());
+  if(!rows.length){
+    host.innerHTML='';
+    return;
+  }
+  var all=pbTotals(pbRecords());
+  var h='<div class="card"><div class="card-title">📅 월별 수지 <span class="sub">· 달을 누르면 그 달만 봐요</span></div>'
+    +'<div class="pb-tbwrap"><table class="pb-tb"><thead><tr><th>월</th><th>수입</th><th>지출</th><th>순수익</th></tr></thead><tbody>';
+  rows.forEach(function(m){
+    var on=(ui.month&&ui.month===m.ym)?' pb-on':'';
+    var label=m.ym?pbMonthLabel(m.ym):'날짜 없음';
+    h+='<tr class="pb-clk'+on+'" onclick="setPbFilter(\'month\',\''+pbEsc(m.ym)+'\')" title="'+pbEsc(label)+'만 보기">'
+      +'<td>'+pbEsc(m.ym?pbMonthChipLabel(m.ym):'—')+'</td>'
+      +'<td>'+(m.inn?ff(m.inn):'—')+'</td>'
+      +'<td>'+(m.out?ff(m.out):'—')+'</td>'
+      +'<td class="'+(m.net>0?'pb-vp':m.net<0?'pb-vn':'')+'">'+(m.net>0?'+':'')+ff(m.net)+'</td>'
+    +'</tr>';
+  });
+  h+='</tbody><tfoot><tr><td>전체</td><td>'+ff(all.inn)+'</td><td>'+ff(all.out)+'</td><td class="'+(all.net>0?'pb-vp':all.net<0?'pb-vn':'')+'">'+(all.net>0?'+':'')+ff(all.net)+'</td></tr></tfoot></table></div></div>';
+  host.innerHTML=h;
+}
+function pbCatCardHtml(title,list,total,dirCls){
+  var h='<div class="card"><div class="card-title">'+title+'</div>';
+  if(!list.length){
+    h+='<div class="pb-catempty">기록이 없어요.</div></div>';
+    return h;
+  }
+  list.forEach(function(c){
+    var pct=total>0?Math.round(c.amount/total*100):0;
+    h+='<div class="pb-cat">'
+      +'<div class="pb-cat-h"><span>'+pbCatIcon(c.cat)+' '+pbEsc(c.cat)+'</span><b>'+ff(c.amount)+'</b></div>'
+      +'<div class="pb-bar '+dirCls+'"><i style="width:'+Math.max(pct,2)+'%"></i></div>'
+      +'<div class="pb-cat-s">'+c.n+'건 · '+pct+'%</div>'
+    +'</div>';
+  });
+  h+='</div>';
+  return h;
+}
+function renderPbCats(ui){
+  var host=document.getElementById('d-pb-cats');if(!host)return;
+  ui=ui||pbUi();
+  var list=pbFiltered();
+  var outs=pbCatRows(list,'out'),inns=pbCatRows(list,'in');
+  var sumOut=0,sumIn=0;
+  outs.forEach(function(c){sumOut+=c.amount;});
+  inns.forEach(function(c){sumIn+=c.amount;});
+  var scope=ui.month?pbMonthLabel(ui.month):'전체 기간';
+  host.innerHTML='<div class="pb-cats2">'
+    +pbCatCardHtml('📤 지출 구성 <span class="sub">· '+pbEsc(scope)+'</span>',outs,sumOut,'out')
+    +pbCatCardHtml('📥 수입 구성 <span class="sub">· '+pbEsc(scope)+'</span>',inns,sumIn,'in')
+  +'</div>';
+}
+function pbMDD(d){
+  var s=String(d||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return s||'—';
+  var cy=localToday().slice(0,4);
+  return (s.slice(0,4)===cy)?(Number(s.slice(5,7))+'.'+s.slice(8,10)):(s.slice(2,4)+'.'+Number(s.slice(5,7))+'.'+s.slice(8,10));
+}
+function pbRowHtml(r){
+  if(!r)return '';
+  var dirCls=(r.dir==='in')?'in':'out';
+  var sub=[pbCatIcon(r.cat)+' '+r.cat,r.pay,r.memo].filter(function(x){return !!x;}).join(' · ');
+  return '<div class="pb-row">'
+    +'<div class="pb-dt"><b>'+pbEsc(pbMDD(r.date))+'</b><span class="pb-db '+dirCls+'">'+(r.dir==='in'?'수입':'지출')+'</span></div>'
+    +'<div class="pb-mainc"><div class="pb-tt">'+pbEsc(r.title||'항목명 없음')+'</div>'
+      +'<div class="pb-sub">'+pbEsc(sub)+'</div></div>'
+    +'<div class="pb-amtc"><b class="pb-amt '+dirCls+'">'+(r.dir==='in'?'+':'-')+ff(r.amount)+'</b>'
+      +'<button type="button" class="btn bg2 bsm pb-ib" onclick="openPbEdit(\''+pbEsc(r.id)+'\')" title="수정" aria-label="수정">✏️</button>'
+    +'</div>'
+  +'</div>';
+}
+function renderPbList(ui){
+  var host=document.getElementById('d-pb-list');if(!host)return;
+  ui=ui||pbUi();
+  var recs=pbFiltered();
+  var any=pbRecords().length;
+  if(!any){
+    host.innerHTML='<div class="card"><div class="pb-empty">📔 아직 플래너북 기록이 없어요.<br>오른쪽 아래 ＋ 로 첫 지출(서버·도메인·구독)을 남겨 보세요.</div></div>';
+    return;
+  }
+  if(!recs.length){
+    host.innerHTML='<div class="card"><div class="pb-empty">🔎 조건에 맞는 기록이 없어요. 필터를 풀어 보세요.</div></div>';
+    return;
+  }
+  var groups={},order=[];
+  recs.forEach(function(r){
+    var k=pbMonthKey(r.date);
+    if(!groups[k]){groups[k]=[];order.push(k);}
+    groups[k].push(r);
+  });
+  order.sort(function(a,b){return a<b?1:(a>b?-1:0);});
+  var h='';
+  order.forEach(function(k){
+    var list=groups[k],t=pbTotals(list);
+    var parts=[];
+    if(t.inn)parts.push('수입 '+ff(t.inn));
+    if(t.out)parts.push('지출 '+ff(t.out));
+    h+='<div class="card pb-month">'
+      +'<div class="pb-mhead"><b>'+pbEsc(k?pbMonthLabel(k):'날짜 없음')+'</b><span>'+list.length+'건</span>'
+      +'<span class="pb-mamt">'+(parts.length?parts.join(' · '):'')+'</span></div>'
+      +'<div class="pb-tl">'+list.map(pbRowHtml).join('')+'</div>'
+    +'</div>';
+  });
+  host.innerHTML=h;
+}
+
+/* ── 입력/수정 창 ────────────────────────────────────────────────────── */
+function pbDirNow(){
+  var box=document.getElementById('pb-md');
+  var d=box?box.getAttribute('data-dir'):'';
+  return d==='in'?'in':'out';
+}
+function pbRenderCatChips(dir,sel){
+  var host=document.getElementById('pb-cats');if(!host)return;
+  var cats=pbCats(dir);
+  var want=(cats.indexOf(sel)>=0)?sel:cats[0];
+  host.setAttribute('data-cat',want);
+  host.innerHTML=cats.map(function(c){
+    return '<button type="button" class="pb-chip'+(c===want?' on':'')+'" data-pbc="'+pbEsc(c)+'" onclick="pbSetCat(\''+pbEsc(c).replace(/'/g,'')+'\')">'+pbCatIcon(c)+' '+pbEsc(c)+'</button>';
+  }).join('');
+}
+function pbSetCat(c){
+  var host=document.getElementById('pb-cats');if(!host)return;
+  var cats=pbCats(pbDirNow());
+  var want=cats.indexOf(c)>=0?c:cats[0];
+  host.setAttribute('data-cat',want);
+  var btns=host.children||[];
+  for(var i=0;i<btns.length;i++){
+    var b=btns[i];
+    if(b&&b.getAttribute&&b.getAttribute('data-pbc')===want)b.classList.add('on');else if(b&&b.classList)b.classList.remove('on');
+  }
+}
+function pbCatNow(){
+  var host=document.getElementById('pb-cats');
+  var c=host?host.getAttribute('data-cat'):'';
+  var cats=pbCats(pbDirNow());
+  return cats.indexOf(c)>=0?c:'기타';
+}
+function setPbDir(d){
+  var box=document.getElementById('pb-md');if(!box)return;
+  var dir=d==='in'?'in':'out';
+  box.setAttribute('data-dir',dir);
+  var o=document.getElementById('pb-dir-out'),i=document.getElementById('pb-dir-in');
+  if(o)o.classList[dir==='in'?'remove':'add']('on');
+  if(i)i.classList[dir==='in'?'add':'remove']('on');
+  var payWrap=document.getElementById('pb-pay-wrap');
+  if(payWrap)payWrap.style.display=(dir==='in')?'none':'';
+  pbRenderCatChips(dir,pbCatNow());
+}
+function pbQuickAmt(v){
+  var el=document.getElementById('pb-amt');
+  if(!el)return;
+  el.value=String(Number(v)||0);
+  el.focus();
+}
+function pbPayList(){
+  var dl=document.getElementById('pb-pays');if(!dl)return;
+  var set={},out=[];
+  pbRecords().forEach(function(r){
+    var p=String((r&&r.pay)||'').trim();
+    if(p&&!set[p]){set[p]=1;out.push(p);}
+  });
+  out.sort(function(a,b){return a<b?-1:1;});
+  dl.innerHTML=out.map(function(p){return '<option value="'+pbEsc(p)+'"></option>';}).join('');
+}
+function pbSetForm(r){
+  setPbDir(r&&r.dir==='in'?'in':'out');
+  document.getElementById('pb-date').value=(r&&r.date)?r.date:localToday();
+  document.getElementById('pb-amt').value=String((r&&r.amount)||'');
+  document.getElementById('pb-title').value=(r&&r.title)||'';
+  document.getElementById('pb-pay').value=(r&&r.pay)||'';
+  document.getElementById('pb-memo').value=(r&&r.memo)||'';
+  pbRenderCatChips(pbDirNow(),(r&&r.cat)||'');
+  var res=document.getElementById('pb-md-res');if(res)res.innerHTML='';
+  var del=document.getElementById('pb-delbtn');if(del)del.style.display=(r&&r.id)?'inline-flex':'none';
+  pbPayList();
+}
+function openPbNew(prefill){
+  pbEditId=null;
+  var p=prefill||{};
+  pbSetForm({date:p.date||localToday(),dir:p.dir||'out',cat:p.cat||'',title:p.title||'',amount:p.amount||0,pay:p.pay||'',memo:p.memo||''});
+  var del=document.getElementById('pb-delbtn');if(del)del.style.display='none';
+  var t=document.getElementById('pb-md-title');if(t)t.textContent='📔 플래너북 지출 추가';
+  if(p.dir==='in'){var tt=document.getElementById('pb-md-title');if(tt)tt.textContent='📔 플래너북 수입 추가';}
+  document.getElementById('pb-md').classList.add('on');
+  var amt=document.getElementById('pb-amt');
+  if(amt&&!p.amount)setTimeout(function(){try{amt.focus();}catch(e){}},80);
+}
+function openPbEdit(id){
+  var r=pbFind(id);if(!r)return;
+  pbEditId=id;
+  pbSetForm(r);
+  var del=document.getElementById('pb-delbtn');if(del)del.style.display='inline-flex';
+  var t=document.getElementById('pb-md-title');if(t)t.textContent='✏️ 플래너북 기록 수정';
+  document.getElementById('pb-md').classList.add('on');
+}
+function savePb(){
+  var res=document.getElementById('pb-md-res');
+  var date=String(document.getElementById('pb-date').value||'').slice(0,10);
+  var amount=Number(document.getElementById('pb-amt').value)||0;
+  var title=String(document.getElementById('pb-title').value||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){if(res)res.innerHTML='<span style="color:var(--rd)">⚠️ 날짜를 골라 주세요.</span>';return;}
+  if(amount<=0||Math.floor(amount)!==amount){if(res)res.innerHTML='<span style="color:var(--rd)">⚠️ 금액은 0보다 큰 원 단위로 넣어 주세요.</span>';return;}
+  if(!title){if(res)res.innerHTML='<span style="color:var(--rd)">⚠️ 항목명을 넣어 주세요(예: GCP 12월 요금).</span>';return;}
+  var rec={
+    id:pbEditId||'',
+    date:date,
+    dir:pbDirNow(),
+    cat:pbCatNow(),
+    title:title,
+    amount:amount,
+    pay:(pbDirNow()==='in')?'':String(document.getElementById('pb-pay').value||'').trim(),
+    memo:String(document.getElementById('pb-memo').value||'').trim()
+  };
+  var saved=pbUpsert(rec);
+  var wasEdit=!!pbEditId;
+  pbEditId=null;
+  closeMd('pb-md');
+  renderPb();
+  showToast(wasEdit?'✅ 수정했어요.':'✅ '+(saved.dir==='in'?'수입':'지출')+' '+ff(saved.amount)+' 기록했어요.');
+}
+function deletePb(){
+  if(!pbEditId)return;
+  var r=pbFind(pbEditId);if(!r)return;
+  if(!confirm('이 기록을 삭제할까요?\n\n'+r.date+' · '+r.title+' · '+ff(r.amount)))return;
+  pbDeleteRec(pbEditId);
+  pbEditId=null;
+  closeMd('pb-md');
+  renderPb();
+  showToast('🗑️ 삭제했어요.');
+}
