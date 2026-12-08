@@ -1050,7 +1050,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
   .nav{padding-left:8px}
   .his-row-grid{gap:4px}
 }
-/* 폰: 상단 탭 7개가 모두 한 화면에 들어오게 아이콘 위·글자 아래로 쌓는다(가로로 두면 390px에서 경조사 탭이 화면 밖이었음, 2026-12-04) */
+/* 폰: 상단 탭이 모두 한 화면에 들어오게 아이콘 위·글자 아래로 쌓는다(가로로 두면 390px에서 경조사 탭이 화면 밖이었음, 2026-12-04)
+   2026-12-08 플래너북 탭이 8번째로 붙으면서, 폰에서는 그 탭만 짧은 이름(.pb-ls)으로 보여 준다. */
 @media(max-width:700px){
   .nav .nb{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 1px;font-size:12px;line-height:1.15;letter-spacing:-.3px}
   .nav .nb-i{font-size:15px;line-height:1.1}
@@ -1160,6 +1161,92 @@ button.gj-bdg{cursor:pointer}
   .gj-psum{font-size:12px}
   .gj-dt{width:40px}
 }
+/* ── 📔 플래너북 수지 (pb) — 2026-12-08 추가 ───────────────────────────────
+   플래너북(SaaS 사업) 사업장부 탭. 전역 연/월 바는 숨기고, 필터는 화면 안 칩으로 한다.
+   가계부(txs) 합계에 더하지 않는다(이중 집계 방지). 폰 규칙: minmax(0,1fr)·min-width:0·글자 12px 이상. */
+.pb-lf{display:inline}
+.pb-ls{display:none}
+.pb-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pb-h2{font-size:16px;font-weight:900;margin:0;color:var(--tx)}
+.pb-hs{font-size:12px;font-weight:700;color:var(--mu)}
+.pb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.pb-kpis .kpi{padding:10px 12px;min-width:0}
+.pb-k{font-size:12px;font-weight:800;color:var(--mu)}
+.pb-v{font-size:17px;font-weight:900;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-s{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35;word-break:keep-all}
+.pb-vp{color:var(--gn)}
+.pb-vn{color:var(--rd)}
+.pb-note{font-size:12px;line-height:1.5;color:var(--mu2);background:var(--sf2);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;margin-bottom:10px;word-break:keep-all}
+.pb-searchrow{margin-bottom:8px}
+.pb-q{width:100%;box-sizing:border-box}
+.pb-chiprows{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pb-chiprow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.pb-chip{flex:0 0 auto;border:1px solid var(--bd2);background:var(--sf2);color:var(--mu2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.25}
+.pb-chip.on{background:var(--bl);border-color:var(--bl);color:#fff}
+.pb-tbwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pb-tb{width:100%;border-collapse:collapse;font-size:12px;min-width:300px}
+.pb-tb th,.pb-tb td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+.pb-tb th:first-child,.pb-tb td:first-child{text-align:left;font-weight:800}
+.pb-tb thead th{font-size:12px;color:var(--mu);font-weight:800}
+.pb-tb tr.pb-clk{cursor:pointer}
+.pb-tb tr.pb-clk:hover td{background:var(--sf2)}
+.pb-tb tr.pb-on td{background:var(--sf3);font-weight:900}
+.pb-tb tfoot td{border-top:2px solid var(--bd2);border-bottom:none;font-weight:900}
+.pb-cats2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.pb-cats2>.card{min-width:0;margin-bottom:0}
+.pb-cat{margin:9px 0 0}
+.pb-cat-h{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--tx);min-width:0}
+.pb-cat-h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-cat-h b{margin-left:auto;font-weight:900;white-space:nowrap}
+.pb-bar{height:7px;border-radius:999px;background:var(--sf3);margin-top:4px;overflow:hidden}
+.pb-bar i{display:block;height:100%;border-radius:999px;background:var(--bl)}
+.pb-bar.in i{background:var(--gn)}
+.pb-cat-s{font-size:12px;color:var(--mu);margin-top:3px}
+.pb-catempty{font-size:12px;color:var(--mu);padding:10px 0}
+.pb-month{margin-bottom:8px;padding:8px 12px}
+.pb-mhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--tx);padding:1px 2px 7px;border-bottom:1px dashed var(--bd)}
+.pb-mhead b{font-weight:900}
+.pb-mhead span{font-size:12px;font-weight:700;color:var(--mu2);white-space:nowrap}
+.pb-mhead .pb-mamt{margin-left:auto}
+.pb-tl{margin-top:0}
+.pb-row{display:flex;gap:8px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd)}
+.pb-row:last-child{border-bottom:none}
+.pb-dt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;width:44px}
+.pb-dt b{font-size:12px;font-weight:800;color:var(--mu2);white-space:nowrap}
+.pb-db{font-size:12px;font-weight:800;padding:1px 5px;border-radius:7px;white-space:nowrap}
+.pb-db.out{background:#fde2e2;color:#b91c1c}
+.pb-db.in{background:#dcfce7;color:#15803d}
+.pb-mainc{flex:1 1 auto;min-width:0}
+.pb-tt{font-size:13px;font-weight:800;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-sub{font-size:12px;color:var(--mu2);margin-top:2px;line-height:1.4;word-break:keep-all}
+.pb-amtc{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pb-amt{font-size:13px;font-weight:900;white-space:nowrap}
+.pb-amt.out{color:var(--tx)}
+.pb-amt.in{color:var(--gn)}
+.pb-ib{padding:2px 6px!important;font-size:12px!important}
+.pb-empty{text-align:center;color:var(--mu);font-size:13px;padding:26px 8px;line-height:1.7}
+.pb-fab{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:none;background:var(--bl);color:#fff;font-size:26px;font-weight:700;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:150;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pb-fab:active{transform:scale(.96)}
+.pb-dirtog{display:flex;gap:6px;margin-bottom:10px}
+.pb-dirbtn{flex:1 1 0;min-width:0;border:1px solid var(--bd2);background:var(--sf2);color:var(--mu2);border-radius:var(--rs);padding:8px 6px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+.pb-dirbtn.on{background:var(--bl);border-color:var(--bl);color:#fff}
+@media(max-width:700px){
+  .pb-lf{display:none}
+  .pb-ls{display:inline}
+  #pg-pb{padding-bottom:86px}   /* 폰의 ＋ 버튼이 마지막 기록을 가리지 않게 */
+  .pb-kpis{grid-template-columns:1fr 1fr}
+  .pb-kpis .kpi{padding:9px 11px}
+  .pb-v{font-size:15.5px}
+  .pb-cats2{grid-template-columns:minmax(0,1fr)}
+  .pb-fab{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){
+  .pb-kpis{gap:6px}
+  .pb-v{font-size:14.5px}
+  .pb-dt{width:40px}
+  .pb-tb{min-width:0}
+  .pb-tb th,.pb-tb td{padding:6px 5px}
+}
 </style>
 </head>
 <body>
@@ -1181,6 +1268,7 @@ button.gj-bdg{cursor:pointer}
   <button class="nb" onclick="go('ast')" id="nb-ast"><span class="nb-i">🏦</span> 자산</button>
   <button class="nb" onclick="go('stk')" id="nb-stk"><span class="nb-i">📈</span> 주식</button>
   <button class="nb" onclick="go('gj')" id="nb-gj"><span class="nb-i">💐</span> 경조사</button>
+  <button class="nb" onclick="go('pb')" id="nb-pb" title="플래너북 수지"><span class="nb-i">📔</span> <span class="pb-lf">플래너북</span><span class="pb-ls">플래너</span></button>
   <!-- 다른 내 웹앱으로 가는 링크(새 창). 포털: 내 웹앱 모음 · 보험관리: insurance-manager -->
   <a class="nl nl-first" id="nl-portal" href="https://s2ongrae.github.io/" target="_blank" rel="noopener" title="포털(내 웹앱 모음)">🏠<span class="nl-t"> 포털</span></a>
   <a class="nl" id="nl-ins" href="https://s2ongrae.github.io/insurance-manager/" target="_blank" rel="noopener" title="보험관리 툴">🛡️<span class="nl-t"> 보험관리</span></a>
@@ -1430,6 +1518,19 @@ button.gj-bdg{cursor:pointer}
   <div id="d-gj-list"></div>
   <button class="gj-fab" onclick="openGjNew()" aria-label="경조사 기록 추가" title="경조사 기록 추가">＋</button>
 </div>
+<!-- 📔 플래너북 수지 (pb) — 2026-12-08 -->
+<div class="pg" id="pg-pb">
+  <div class="pb-head">
+    <h2 class="pb-h2">📔 플래너북 수지</h2>
+    <span class="pb-hs">사업장부 · 가계부 합계와 따로</span>
+  </div>
+  <div id="d-pb-kpi"></div>
+  <div id="d-pb-filters"></div>
+  <div id="d-pb-monthly"></div>
+  <div id="d-pb-cats"></div>
+  <div id="d-pb-list"></div>
+  <button class="pb-fab" onclick="openPbNew()" aria-label="플래너북 수지 기록 추가" title="플래너북 수지 기록 추가">＋</button>
+</div>
 <div class="pg" id="pg-stk">
   <div class="sbar2" style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd);padding-bottom:0">
     <button class="nb stk-subtab on" onclick="switchStkSub('overview')" id="stk-sub-overview">📊 개요</button>
@@ -1586,6 +1687,41 @@ button.gj-bdg{cursor:pointer}
   </div>
 </div>
 
+<!-- 📔 플래너북 수지 입력/수정 -->
+<div class="mdbg" id="pb-md" data-dir="out">
+  <div class="md">
+    <div class="mdh"><h3 id="pb-md-title">📔 플래너북 지출 추가</h3><button class="mdc" onclick="closeMd('pb-md')">✕</button></div>
+    <div class="pb-dirtog">
+      <button type="button" class="pb-dirbtn on" id="pb-dir-out" onclick="setPbDir('out')">📤 지출</button>
+      <button type="button" class="pb-dirbtn" id="pb-dir-in" onclick="setPbDir('in')">📥 수입</button>
+    </div>
+    <div class="fg c2">
+      <div><label>날짜</label><input type="date" id="pb-date"></div>
+      <div><label>금액(원)</label><input type="number" id="pb-amt" min="0" inputmode="numeric" placeholder="0"></div>
+    </div>
+    <div class="gj-chips" style="margin:-2px 0 10px">
+      <button type="button" class="pb-chip" onclick="pbQuickAmt(11000)">+1.1만</button>
+      <button type="button" class="pb-chip" onclick="pbQuickAmt(30000)">+3만</button>
+      <button type="button" class="pb-chip" onclick="pbQuickAmt(100000)">+10만</button>
+      <button type="button" class="pb-chip" onclick="pbQuickAmt(300000)">+30만</button>
+      <button type="button" class="pb-chip" onclick="document.getElementById('pb-amt').value=''">지우기</button>
+    </div>
+    <div class="fg mb8"><label>항목명</label><input type="text" id="pb-title" autocomplete="off" placeholder="예: GCP 12월 요금"></div>
+    <div class="fg mb8"><label>카테고리</label>
+      <div class="gj-chips" id="pb-cats" data-cat=""></div>
+    </div>
+    <div class="fg mb8" id="pb-pay-wrap"><label>결제수단</label><input type="text" id="pb-pay" list="pb-pays" autocomplete="off" placeholder="예: 현대카드 · 계좌이체"></div>
+    <datalist id="pb-pays"></datalist>
+    <div class="fg mb8"><label>메모</label><input type="text" id="pb-memo" autocomplete="off" placeholder="남길 메모"></div>
+    <div class="fx g8 mt12">
+      <button class="btn bp" onclick="savePb()">💾 저장</button>
+      <button class="btn brd" id="pb-delbtn" style="display:none" onclick="deletePb()">🗑️ 삭제</button>
+      <button class="btn bg2" onclick="closeMd('pb-md')">취소</button>
+    </div>
+    <div id="pb-md-res" style="font-size:12px;margin-top:6px"></div>
+  </div>
+</div>
+
 <!-- 💐 경조사 CSV/엑셀 일괄 가져오기 -->
 <div class="mdbg" id="gj-csv-md">
   <div class="md">
@@ -1605,6 +1741,6 @@ button.gj-bdg{cursor:pointer}
   </div>
 </div>
 
-<script src="app.js?v=20261204b"></script>
+<script src="app.js?v=20261208a"></script>
 </body>
 </html>
